@@ -1991,7 +1991,8 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
 <div class="field"><label>Full Name <span class="req">*</span></label><input type="text" id="uUN"></div>
 <div class="field"><label>Email (O-365) <span class="req">*</span></label><input type="email" id="uUE" placeholder="name@withawill.in"></div>
 <div class="field"><label>User Type</label><select id="uUT" onchange="onUType()"><option value="internal">WithAWill Internal</option><option value="client">Client</option></select></div>
-<div class="field" id="uRF"><label>Role</label><select id="uUR"><option value="Recruiter">Recruiter</option><option value="Admin">Admin</option><option value="Super Admin">Super Admin</option></select></div>
+<div class="field" id="uRF"><label>Role</label><select id="uUR"><option value="Recruiter">Recruiter</option><option value="Team Lead">Team Lead</option><option value="Admin">Admin</option><option value="Super Admin">Super Admin</option></select></div>
+<div class="field" id="uRTF"><label>Reports to (Team Lead)</label><select id="uRT"><option value="">— None —</option></select></div>
 <div class="field hidden" id="uCF"><label>Client Company</label><select id="uUC"><option value="">— Select —</option></select></div>
 <div class="field hidden" id="uCRF"><label>Client Role</label><select id="uCR"><option value="Client Recruiter">Recruiter (own records)</option><option value="Client Manager">Manager (all records)</option><option value="Client Head">Functional Head</option></select></div>
 <div class="field"><label>Status</label><select id="uUS"><option value="Active">Active</option><option value="Inactive">Inactive</option></select></div>
@@ -2437,7 +2438,7 @@ async function saveWATimes(r,fields){
 // WhatsApp of any kind as a proxy. Last Follow-up = latest 📞 Follow-up send
 // (only recorded since 5 Oct). Never overwrites an existing value.
 async function backfillWATimes(){
-  if(!canEditRepo){toast('warn','Access Denied','Backfill is restricted to Administrators.');return;}
+  if(!prioIsAdmin()){toast('warn','Access Denied','Backfill is restricted to Administrators.');return;}
   showLoad('Reading the change log...');
   let all;
   try{all=await fetchLiveChangeLog();}catch(e){hideLoad();toast('err','Backfill',e.message);return;}
@@ -3390,9 +3391,19 @@ async function autoBackupBeforeSave(){
 // ══════════════════════════════════════════════════════
 // ROLES
 // ══════════════════════════════════════════════════════
-const ROLES={'Super Admin':{admin:true,users:true,masters:true,bulk:true,changelog:true,dashConfig:true,export:true,color:'var(--teal)'},'Admin':{admin:true,users:false,masters:true,bulk:true,changelog:false,dashConfig:false,export:true,color:'var(--gold)'},'Recruiter':{admin:false,users:false,masters:false,bulk:false,changelog:false,dashConfig:false,export:false,color:'#9b72d4'},'Client Recruiter':{isClient:true,all:false,export:false,color:'var(--w60)'},'Client Manager':{isClient:true,all:true,export:false,color:'var(--w60)'},'Client Head':{isClient:true,all:true,export:true,color:'var(--gold)'}};
+const ROLES={'Super Admin':{admin:true,users:true,masters:true,bulk:true,changelog:true,dashConfig:true,export:true,color:'var(--teal)'},'Admin':{admin:true,users:false,masters:true,bulk:true,changelog:false,dashConfig:false,export:true,color:'var(--gold)'},'Recruiter':{admin:false,users:false,masters:false,bulk:false,changelog:false,dashConfig:false,export:false,color:'#9b72d4'},'Team Lead':{admin:false,teamLead:true,users:false,masters:false,bulk:true,changelog:false,dashConfig:false,export:false,color:'#5B9FD4'},'Client Recruiter':{isClient:true,all:false,export:false,color:'var(--w60)'},'Client Manager':{isClient:true,all:true,export:false,color:'var(--w60)'},'Client Head':{isClient:true,all:true,export:true,color:'var(--gold)'}};
 let canEditRepo=true; // Set by resolveRole() — false for Recruiter
-function loadUsersCfg(){if(!WB||!WB.Sheets['Config'])return;try{const ws=WB.Sheets['Config'];const all=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});let ui=-1;for(let i=0;i<all.length;i++){if(String(all[i][0]).trim().toLowerCase()==='users'){ui=i+1;break;}}appUsers=[];if(ui>0){for(let i=ui;i<all.length;i++){const r=all[i];if(!r[0]&&!r[1])break;if(r[1])appUsers.push({name:String(r[0]||'').trim(),email:String(r[1]||'').trim().toLowerCase(),type:String(r[2]||'internal').trim(),role:String(r[3]||'Recruiter').trim(),client:String(r[4]||'').trim(),active:String(r[5]||'Y').trim().toUpperCase()==='Y'});}}}catch(e){console.warn('users',e);}
+// ── Team Lead (30 Nov 2026): a recruiter for their own vacancies and candidates, plus a view of the
+// recruiters mapped to them in Admin → Users → "Reports to". Of the Admin area they get only Vacancies
+// and Remap Requests, both limited to their team. These hide and block screens in the browser only.
+const LEAD_ADMIN_TABS=['vacancies','remap'];
+function isTeamLead(){return curRole==='Team Lead';}
+function teamMemberNames(){if(!isTeamLead()||!curUser)return [];const me=String(curUser.email||'').toLowerCase();return appUsers.filter(u=>u.active&&u.type!=='client'&&String(u.reportsTo||'').toLowerCase()===me&&u.name!==curUser.name).map(u=>u.name);}
+function teamNames(){return myRecName?[myRecName,...teamMemberNames()]:teamMemberNames();}
+function leadOutsideTeam(recName){return isTeamLead()&&!teamNames().includes(recName||'');}
+function leadReadOnly(r){return isTeamLead()&&!!r&&teamMemberNames().includes(r[C.recruiter]);}
+function applyAdminScope(){const lead=isTeamLead();['backup','changelog','config','vacancies','billing','dashconfig','users','commonrepo','repository','remap'].forEach(t=>{const at=document.getElementById('at-'+t);if(at)at.style.display=(lead&&!LEAD_ADMIN_TABS.includes(t))?'none':'';});const st=document.querySelector('#p-adm .sg3');if(st)st.style.display=lead?'none':'';const lbl=document.querySelector('#navAdm .nav-label');if(lbl)lbl.textContent=lead?'Manage':'Admin';const na=document.getElementById('navAdm');if(na)na.title=lead?'Manage vacancies':'Admin';}
+function loadUsersCfg(){if(!WB||!WB.Sheets['Config'])return;try{const ws=WB.Sheets['Config'];const all=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});let ui=-1;for(let i=0;i<all.length;i++){if(String(all[i][0]).trim().toLowerCase()==='users'){ui=i+1;break;}}appUsers=[];if(ui>0){for(let i=ui;i<all.length;i++){const r=all[i];if(!r[0]&&!r[1])break;if(r[1])appUsers.push({name:String(r[0]||'').trim(),email:String(r[1]||'').trim().toLowerCase(),type:String(r[2]||'internal').trim(),role:String(r[3]||'Recruiter').trim(),client:String(r[4]||'').trim(),active:String(r[5]||'Y').trim().toUpperCase()==='Y',reportsTo:String(r[6]||'').trim().toLowerCase()});}}}catch(e){console.warn('users',e);}
 // Also load masters
 loadMastersCfg();}
 function loadMastersCfg(){
@@ -3429,16 +3440,16 @@ function loadMastersCfg(){
   }catch(e){console.warn('masters cfg',e);}
 }
 async function saveMastersCfg(silent=false){if(!WB)return;try{let ws=WB.Sheets['Config'];let all=ws?XLSX.utils.sheet_to_json(ws,{header:1,defval:''}) :[];let mi=-1;for(let i=0;i<all.length;i++){if(String(all[i][0]).trim().toLowerCase()==='masters'){mi=i;break;}}if(mi>=0){let ei=mi+1;while(ei<all.length&&(all[ei][0]||all[ei][1]))ei++;all.splice(mi,ei-mi);}const block=[['Masters'],['key','name','active','extra','salary']];Object.entries(M).forEach(([k,arr])=>arr.forEach(it=>block.push([k,it.name,it.active?'Y':'N',k==='recruiters'?(it.doj||''):'',k==='recruiters'&&it.salary?it.salary:''])));all.push([],...block);WB.Sheets['Config']=XLSX.utils.aoa_to_sheet(all);if(!WB.SheetNames.includes('Config'))WB.SheetNames.push('Config');await saveWB(false,true,['Config']);if(!silent)toast('ok','Masters Saved','Config updated for all users');}catch(e){console.warn('saveMastersCfg',e);if(!silent)toast('err','Save Failed',e.message);}}
-function resolveRole(){if(!acct)return;const em=(acct.username||acct.name||'').toLowerCase();const u=appUsers.find(u=>u.email===em||u.name.toLowerCase()===em.split('@')[0]);if(u&&u.active){curRole=u.role;curUser=u;}else if(em.includes('annewilliamsdias')||em.includes('anne')){curRole='Super Admin';curUser={name:acct.name,email:em,role:'Super Admin',active:true};}else{curRole='Recruiter';curUser={name:acct.name,email:em,role:'Recruiter',active:true};}const rd=ROLES[curRole]||ROLES['Recruiter'];const sr=document.getElementById('sbRole');if(sr){sr.textContent=curRole;sr.style.color=rd.color||'var(--w60)';}const nb=document.getElementById('navBulk');const na=document.getElementById('navAdm');const ni=document.getElementById('navIncentive');const niv=document.getElementById('navInvoice');if(nb)nb.style.display=rd.bulk?'':'none';if(na)na.style.display=rd.admin?'':'none';if(ni)ni.style.display='';if(niv)niv.style.display=rd.admin?'':'none';canEditRepo=!!(rd&&rd.admin);myRecName=(curRole==='Recruiter'&&curUser)?curUser.name:null;
+function resolveRole(){if(!acct)return;const em=(acct.username||acct.name||'').toLowerCase();const u=appUsers.find(u=>u.email===em||u.name.toLowerCase()===em.split('@')[0]);if(u&&u.active){curRole=u.role;curUser=u;}else if(em.includes('annewilliamsdias')||em.includes('anne')){curRole='Super Admin';curUser={name:acct.name,email:em,role:'Super Admin',active:true};}else{curRole='Recruiter';curUser={name:acct.name,email:em,role:'Recruiter',active:true};}const rd=ROLES[curRole]||ROLES['Recruiter'];const sr=document.getElementById('sbRole');if(sr){sr.textContent=curRole;sr.style.color=rd.color||'var(--w60)';}const nb=document.getElementById('navBulk');const na=document.getElementById('navAdm');const ni=document.getElementById('navIncentive');const niv=document.getElementById('navInvoice');if(nb)nb.style.display=rd.bulk?'':'none';if(na)na.style.display=(rd.admin||rd.teamLead)?'':'none';if(ni)ni.style.display='';if(niv)niv.style.display=rd.admin?'':'none';canEditRepo=!!(rd&&(rd.admin||rd.teamLead));myRecName=((curRole==='Recruiter'||curRole==='Team Lead')&&curUser)?curUser.name:null;applyAdminScope();
 // 4 Sep 2026: surface the pending-Remap-Requests count on the Admin tab
 // badge right away, not only after Admin happens to open that tab —
 // fire-and-forget, never blocks login.
-if(rd.admin)loadRemapRequests().catch(()=>{});
+if(rd.admin||rd.teamLead)loadRemapRequests().catch(()=>{});
 // Talent Pool moved out of the Admin-only area (19 Sep 2026) — every
 // recruiter now has their own nav item for it, so the badge fires for
 // everyone, not just admins.
 loadTalentPool().catch(()=>{});}
-async function saveUsersCfg(){if(!WB||!WB.Sheets['Config'])return;try{const ws=WB.Sheets['Config'];const all=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});let ui=-1;for(let i=0;i<all.length;i++){if(String(all[i][0]).trim().toLowerCase()==='users'){ui=i;break;}}const block=[['Users'],['Name','Email','Type','Role','Client','Active'],...appUsers.map(u=>[u.name,u.email,u.type||'internal',u.role,u.client||'',u.active?'Y':'N'])];if(ui>=0){let ei=ui+1;while(ei<all.length&&(all[ei][0]||all[ei][1]))ei++;all.splice(ui,ei-ui,...block);}else{all.push([],...block);}WB.Sheets['Config']=XLSX.utils.aoa_to_sheet(all);await saveWB('Saving users...',true,['Config']);}catch(e){toast('err','Save Failed',e.message);}}
+async function saveUsersCfg(){if(!WB||!WB.Sheets['Config'])return;try{const ws=WB.Sheets['Config'];const all=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});let ui=-1;for(let i=0;i<all.length;i++){if(String(all[i][0]).trim().toLowerCase()==='users'){ui=i;break;}}const block=[['Users'],['Name','Email','Type','Role','Client','Active','ReportsTo'],...appUsers.map(u=>[u.name,u.email,u.type||'internal',u.role,u.client||'',u.active?'Y':'N',u.reportsTo||''])];if(ui>=0){let ei=ui+1;while(ei<all.length&&(all[ei][0]||all[ei][1]))ei++;all.splice(ui,ei-ui,...block);}else{all.push([],...block);}WB.Sheets['Config']=XLSX.utils.aoa_to_sheet(all);await saveWB('Saving users...',true,['Config']);}catch(e){toast('err','Save Failed',e.message);}}
 
 // ══════════════════════════════════════════════════════
 // DROPDOWNS
@@ -3449,7 +3460,8 @@ syncActiveStatusesFromMasters();ensureStatusOptions();
 Object.entries(DMAP).forEach(([id,key])=>{const el=document.getElementById(id);if(!el)return;const cur=el.value;const first=el.options[0];el.innerHTML='';if(first)el.appendChild(first);else{const o=document.createElement('option');o.value='';o.textContent='— Select —';el.appendChild(o);}mA(key).forEach(name=>{const o=document.createElement('option');o.value=name;o.textContent=name;el.appendChild(o);});if(cur)el.value=cur;});
 // Client filter in records
 const rcli=document.getElementById('rCli');if(rcli){const cur=rcli.value;rcli.innerHTML='<option value="">All Clients</option>';mA('clients').forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;rcli.appendChild(o);});if(cur)rcli.value=cur;}
-fillPosDrop();fillGradeDrops();}
+fillPosDrop();fillGradeDrops();
+if(isTeamLead()){const av=document.getElementById('avRec');if(av){const keep=av.value;[...av.options].forEach(o=>{if(o.value&&!teamNames().includes(o.value))o.remove();});av.value=teamNames().includes(keep)?keep:'';}}}
 function fillPosDrop(){
 const sel=document.getElementById('nPos');if(!sel)return;
 const cv=document.getElementById('nCli')?document.getElementById('nCli').value:'';
@@ -3507,7 +3519,7 @@ function goPanel(name){
   if(name==='home'){loadDash();prioMaybeAutoOpen();prioInboxStart();}
   if(name==='analytics'){
     setTimeout(renderDash,200);
-    const isAdmin = curRole==='Admin'||curRole==='Super Admin';
+    const isAdmin = curRole==='Admin'||curRole==='Super Admin'||isTeamLead();
     const mgrTab = document.getElementById('ait-manager');
     if(mgrTab) mgrTab.style.display = isAdmin ? '' : 'none';
   }
@@ -3960,7 +3972,7 @@ nr[C.reportingDate]=today();
 // Recruiter-role login can never actually create a candidate attributed to
 // someone else, regardless of what fv.rec claims. Admin/Super Admin logins
 // (myRecName null) are unrestricted, as intended — that's the override.
-nr[C.recruiter]=(myRecName&&fv.rec!==myRecName)?myRecName:fv.rec;
+nr[C.recruiter]=(myRecName&&!fv.keepRec&&fv.rec!==myRecName)?myRecName:fv.rec;
 nr[C.sNo]=MD.length+1;
 // Resume Fitment Screening (22 Aug 2026): carries forward the resume + AI
 // fitment score from a Push to THP action in the Resume Screening panel —
@@ -4135,6 +4147,7 @@ function doLookup(){
 const code=gv('uCode');if(!code){showAlert('uAlert','err','Please enter a candidate code.');return;}
 const idx=MD.findIndex(r=>String(r[C.code]).trim().toLowerCase()===code.toLowerCase());
 if(idx===-1){showAlert('uAlert','err','No record found for "'+code+'".');document.getElementById('uForm').classList.add('hidden');return;}
+if(leadReadOnly(MD[idx])){eIdx=-1;document.getElementById('uForm').classList.add('hidden');showAlert('uAlert','info','This candidate belongs to '+escHtml(MD[idx][C.recruiter])+'. You can view the record, not change it.');viewCandModal(MD[idx][C.code]);return;}
 eIdx=idx;const r=MD[idx];
 document.getElementById('uAlert').innerHTML='';document.getElementById('uForm').classList.remove('hidden');
 renderUpdHeader(r);
@@ -4788,6 +4801,7 @@ function doEPLookup(){
 const code=gv('epCode');if(!code){showAlert('epAlert','err','Please enter a candidate code.');return;}
 const idx=MD.findIndex(r=>String(r[C.code]).trim().toLowerCase()===code.toLowerCase());
 if(idx===-1){showAlert('epAlert','err','No record found for "'+code+'".');document.getElementById('epForm').classList.add('hidden');return;}
+if(leadReadOnly(MD[idx])){epIdx=-1;document.getElementById('epForm').classList.add('hidden');showAlert('epAlert','info','This candidate belongs to '+escHtml(MD[idx][C.recruiter])+'. You can view the record, not change it.');return;}
 epIdx=idx;const r=MD[idx];
 document.getElementById('epAlert').innerHTML='';document.getElementById('epForm').classList.remove('hidden');
 document.getElementById('epNm').textContent=r[C.name]||'Edit Profile';document.getElementById('epCd').textContent=r[C.code]||'';
@@ -4833,7 +4847,7 @@ const epStEl=document.getElementById('epResumeStatus');
 if(epStEl)epStEl.innerHTML=r[C.resumeLink]?('📄 <a href="'+r[C.resumeLink]+'" target="_blank" style="color:var(--teal)">View current resume</a>'):'No resume on file yet.';
 setTimeout(()=>{const rec=r[C.recruiter]||'';if(rec&&!mA('recruiters').includes(rec)){const myN=acct&&acct.name?acct.name.split(' ')[0]:'';showModal('👤 Recruiter Update Required','<strong>'+rec+'</strong> is no longer active. Please reassign before saving.','','<button class="btn btn-t" onclick="closeModal();sv(\'epRec\',\''+myN+'\')">Assign to Me</button><button class="btn btn-ghost" onclick="closeModal();document.getElementById(\'epRec\').focus()">Select Recruiter</button>');}},100);}
 async function saveEP(){
-if(epIdx===-1)return;const r=MD[epIdx];
+if(epIdx===-1)return;const r=MD[epIdx];if(leadReadOnly(r))return;
 const flds=[['epNm2',C.name,'Name'],['epMob',C.contact,'Mobile'],['epAlt',C.altContact,'Alt Mobile'],['epEm',C.email,'Email'],['epAEm',C.altEmail,'Alt Email'],['epLoc',C.location,'Location'],['epCo',C.company,'Company'],['epDe',C.designation,'Designation'],['epExp',C.expYrs,'Experience'],['epNot',C.notice,'Notice'],['epReas',C.reason,'Reason'],['epSPM',C.salaryPM,'Salary PM'],['epSPA',C.salaryPA,'Salary PA'],['epESPM',C.expectedSalary,'Expected Salary'],['epSBr',C.salaryBracket,'Salary Bracket'],['epCli',C.client,'Client'],['epDept',C.dept,'Dept'],['epPos',C.position,'Position'],['epRI',C.roleInterested,'Role Interested'],['epVC',C.vacCode,'Vacancy Code'],['epPLoc',C.postingLoc,'Location of Posting'],['epRec',C.recruiter,'Recruiter']];
 const changes=[];
 flds.forEach(([id,key,lbl])=>{const el=document.getElementById(id);if(!el)return;const nv=el.value.trim(),ov=String(r[key]||'').trim();if(nv!==ov){changes.push({key,lbl,old:ov,new:nv});r[key]=nv;}});
@@ -4860,18 +4874,19 @@ if(resetPage)recPage=0;
 const srch=(gv('rSrch')||'').toLowerCase(),sf=gv('rStat'),cf=gv('rCli'),rf=gv('rRec');
 const scope=gv('rScope')||'all';
 refreshAllFilters();
-if(myRecName){const rEl=document.getElementById('rRec');if(rEl)rEl.style.display='none';}
+if(isTeamLead()){const rEl=document.getElementById('rRec');if(rEl){rEl.style.display='';buildDrop('rRec',teamNames(),'Me and my team');}}
+else if(myRecName){const rEl=document.getElementById('rRec');if(rEl)rEl.style.display='none';}
 const filtered=MD.filter(r=>{
   const ms=!srch||(r[C.name]||'').toLowerCase().includes(srch)||(r[C.code]||'').toLowerCase().includes(srch)||(r[C.position]||'').toLowerCase().includes(srch)||(r[C.client]||'').toLowerCase().includes(srch)||(r[C.recruiter]||'').toLowerCase().includes(srch)||(r[C.vacCode]||'').toLowerCase().includes(srch); // Bug K fix: vacancy code search
   const scopeOk=scope==='all'||!TERMINAL.has(r[C.status]);
-  const recOk=myRecName?r[C.recruiter]===myRecName:(!rf||r[C.recruiter]===rf);
+  const recOk=isTeamLead()?teamNames().includes(r[C.recruiter])&&(!rf||r[C.recruiter]===rf):myRecName?r[C.recruiter]===myRecName:(!rf||r[C.recruiter]===rf);
   return ms&&scopeOk&&(!sf||r[C.status]===sf)&&(!cf||r[C.client]===cf)&&recOk;
 });
 const totalPages=Math.max(1,Math.ceil(filtered.length/REC_PAGE_SIZE));
 if(recPage>=totalPages)recPage=totalPages-1;
 const start=recPage*REC_PAGE_SIZE,end=Math.min(start+REC_PAGE_SIZE,filtered.length);
 const tb=document.getElementById('rBody');if(!tb)return;
-tb.innerHTML=filtered.slice(start,end).map(r=>'<tr><td class="mono">'+r[C.code]+'</td><td><strong>'+r[C.name]+'</strong>'+(r[C.resumeFitmentData]?'<span title="Resume Fitment scored" style="margin-left:4px;font-size:10px">🔍</span>':'')+(r[C.videoInterviewData]?'<span title="AI video interview complete" style="margin-left:2px;font-size:10px">🎥</span>':(r[C.videoInterviewInvited]?'<span title="Invited to AI interview, awaiting response" style="margin-left:2px;font-size:10px;opacity:.5">🎥</span>':''))+'</td><td class="m">'+r[C.position]+'</td><td class="m">'+r[C.client]+'</td><td><span class="badge '+bdg(r[C.status])+'">'+r[C.status]+'</span></td><td class="m '+(r[C.followupDate]&&r[C.followupDate]<today()?'text-gold':'')+'">'+(r[C.followupDate]?fmtD(r[C.followupDate]):'—')+'</td><td class="m">'+r[C.recruiter]+'</td><td class="m">'+fmtD(r[C.sourcingDate])+'</td><td><div class="flex gap8"><button class="btn btn-ghost btn-sm" onclick="openBtn(this,\'upd\')" data-code="'+r[C.code]+'">Update</button><button class="btn btn-ghost btn-sm" onclick="openBtn(this,\'view\')" data-code="'+r[C.code]+'">View</button></div></td></tr>').join('');
+tb.innerHTML=filtered.slice(start,end).map(r=>'<tr><td class="mono">'+r[C.code]+'</td><td><strong>'+r[C.name]+'</strong>'+(r[C.resumeFitmentData]?'<span title="Resume Fitment scored" style="margin-left:4px;font-size:10px">🔍</span>':'')+(r[C.videoInterviewData]?'<span title="AI video interview complete" style="margin-left:2px;font-size:10px">🎥</span>':(r[C.videoInterviewInvited]?'<span title="Invited to AI interview, awaiting response" style="margin-left:2px;font-size:10px;opacity:.5">🎥</span>':''))+'</td><td class="m">'+r[C.position]+'</td><td class="m">'+r[C.client]+'</td><td><span class="badge '+bdg(r[C.status])+'">'+r[C.status]+'</span></td><td class="m '+(r[C.followupDate]&&r[C.followupDate]<today()?'text-gold':'')+'">'+(r[C.followupDate]?fmtD(r[C.followupDate]):'—')+'</td><td class="m">'+r[C.recruiter]+'</td><td class="m">'+fmtD(r[C.sourcingDate])+'</td><td><div class="flex gap8">'+(leadReadOnly(r)?'':'<button class="btn btn-ghost btn-sm" onclick="openBtn(this,\'upd\')" data-code="'+r[C.code]+'">Update</button>')+'<button class="btn btn-ghost btn-sm" onclick="openBtn(this,\'view\')" data-code="'+r[C.code]+'">View</button></div></td></tr>').join('');
 const rc=document.getElementById('rCount');if(rc)rc.textContent='Showing '+(start+1)+'–'+end+' of '+filtered.length+' records ('+MD.length+' total)';
 // Render pagination controls
 const pg=document.getElementById('rPagination');
@@ -5002,6 +5017,8 @@ function viewCandModal(code){
   if(allRem.length>1){const prev=allRem.slice(0,-1).reverse();tableHtml+='<div style="margin-top:10px;border-top:1px solid var(--w08);padding-top:8px"><div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--teal);margin-bottom:6px">📋 Remarks History</div>'+prev.map((rm,i)=>'<div style="padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:11px"><span style="font-size:9px;color:rgba(251,251,250,.35)">PREV '+(prev.length-i)+'</span><span style="color:var(--w60);margin-left:6px">'+escHtml(rm)+'</span></div>').join('')+'</div>';}
 
   const gw=buildGatewayHtml(r,code);
+  if(leadReadOnly(r))gw.btnsHtml='';
+  const _vcu=document.getElementById('vcUpdBtn');if(_vcu)_vcu.style.display=leadReadOnly(r)?'none':'';
   if(gw.scoresHtml||gw.btnsHtml){
     tableHtml+='<div style="margin-top:10px;border-top:1px solid var(--w08);padding-top:8px"><div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--teal);margin-bottom:8px">🌐 Talent+ Gateway</div>'+gw.scoresHtml+gw.btnsHtml+'</div>';
   }
@@ -5019,7 +5036,7 @@ function dlAllRecords(){
   const data=MD.filter(r=>{
     const ms=!srch||(r[C.name]||'').toLowerCase().includes(srch)||(r[C.code]||'').toLowerCase().includes(srch);
     const scopeOk=scope==='all'||!TERMINAL.has(r[C.status]);
-    return ms&&scopeOk&&(!sf||r[C.status]===sf)&&(!cf||r[C.client]===cf)&&(!rf||r[C.recruiter]===rf);
+    return ms&&scopeOk&&(!sf||r[C.status]===sf)&&(!cf||r[C.client]===cf)&&(!rf||r[C.recruiter]===rf)&&!leadOutsideTeam(r[C.recruiter]);
   });
   const cols=[C.code,C.name,C.contact,C.email,C.client,C.position,C.dept,C.status,C.recruiter,C.sourcingDate,C.followupDate,C.company,C.salaryPA,C.expectedSalary,C.offeredSalary,C.doj,C.remark];
   const labels=['Code','Name','Contact','Email','Client','Position','Department','Status','Recruiter','Sourced','Follow-up','Company','Cur Sal PA','Exp Sal PA','Offered Sal PA','DOJ','Remarks'];
@@ -5513,9 +5530,9 @@ const link=ev.onlineMeeting&&ev.onlineMeeting.joinUrl?ev.onlineMeeting.joinUrl:'
 // dlTemplate replaced by ExcelJS version below
 function onBulkDrop(e){e.preventDefault();const f=e.dataTransfer.files[0];if(f)procBulk(f);}
 function onBulkFile(e){const f=e.target.files[0];if(f)procBulk(f);}
-function procBulk(file){showLoad('Reading file...');const rd=new FileReader();rd.onload=function(e){try{const wb2=XLSX.read(e.target.result,{type:'array',cellDates:true});const ws=wb2.Sheets[wb2.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});let hi=0;for(let i=0;i<Math.min(10,rows.length);i++){if(rows[i].includes('Name')&&(rows[i].includes('Contact no')||rows[i].includes('Client Name'))){hi=i;break;}}const fh=rows[hi].map(h=>String(h).trim().replace(/[★*]/g,'').trim());const dr=rows.slice(hi+1).filter(r=>r.some(c=>c!==''&&c!==null));bulkRows=dr.map((row,i)=>{const obj={};fh.forEach((h,j)=>{obj[h]=row[j]!==undefined?String(row[j]).trim():'';});const iss=[];if(!obj['Name'])iss.push('Name required');const mob=(obj['Contact no']||'').replace(/\D/g,'');if(!mob||!/^\d{10}$/.test(mob))iss.push('Invalid mobile');if(!obj['Personal Email ID']||!obj['Personal Email ID'].includes('@'))iss.push('Invalid email');if(!obj['Client Name'])iss.push('Client required');if(!obj['Position applied for'])iss.push('Position required');if(!obj['Source'])iss.push('Source required');if(mob.length===10){const d=MD.find(r=>String(r[C.contact]).trim()===mob);if(d)iss.push('Dup: '+d[C.code]);}const vc=(obj['Vacancy Code']||'').trim();if(vc){const vacMatch=VD.find(v=>(v['Vacancy code']||v['Vacancy Code']||'').trim()===vc&&v['Active']!=='N');if(!vacMatch)iss.push('Invalid Vacancy Code: '+vc);}return{row:i+1,data:obj,valid:iss.length===0,issues:iss.join('; ')};});hideLoad();renderBulkPrev();}catch(err){hideLoad();toast('err','File error',err.message);}};rd.readAsArrayBuffer(file);}
+function procBulk(file){showLoad('Reading file...');const rd=new FileReader();rd.onload=function(e){try{const wb2=XLSX.read(e.target.result,{type:'array',cellDates:true});const ws=wb2.Sheets[wb2.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});let hi=0;for(let i=0;i<Math.min(10,rows.length);i++){if(rows[i].includes('Name')&&(rows[i].includes('Contact no')||rows[i].includes('Client Name'))){hi=i;break;}}const fh=rows[hi].map(h=>String(h).trim().replace(/[★*]/g,'').trim());const dr=rows.slice(hi+1).filter(r=>r.some(c=>c!==''&&c!==null));bulkRows=dr.map((row,i)=>{const obj={};fh.forEach((h,j)=>{obj[h]=row[j]!==undefined?String(row[j]).trim():'';});const iss=[];if(!obj['Name'])iss.push('Name required');const mob=(obj['Contact no']||'').replace(/\D/g,'');if(!mob||!/^\d{10}$/.test(mob))iss.push('Invalid mobile');if(!obj['Personal Email ID']||!obj['Personal Email ID'].includes('@'))iss.push('Invalid email');if(!obj['Client Name'])iss.push('Client required');if(!obj['Position applied for'])iss.push('Position required');if(!obj['Source'])iss.push('Source required');if(mob.length===10){const d=MD.find(r=>String(r[C.contact]).trim()===mob);if(d)iss.push('Dup: '+d[C.code]);}const vc=(obj['Vacancy Code']||'').trim();if(vc){const vacMatch=VD.find(v=>(v['Vacancy code']||v['Vacancy Code']||'').trim()===vc&&v['Active']!=='N');if(!vacMatch)iss.push('Invalid Vacancy Code: '+vc);else if(leadOutsideTeam(vacMatch['Recruiter']))iss.push('Vacancy '+vc+' is not assigned to your team');}return{row:i+1,data:obj,valid:iss.length===0,issues:iss.join('; ')};});hideLoad();renderBulkPrev();}catch(err){hideLoad();toast('err','File error',err.message);}};rd.readAsArrayBuffer(file);}
 function renderBulkPrev(){const v=bulkRows.filter(r=>r.valid).length;const iv=bulkRows.filter(r=>!r.valid).length;document.getElementById('bulkPrev').classList.remove('hidden');const bs=document.getElementById('bulkSum');if(bs)bs.innerHTML='<span style="color:var(--teal)">'+v+' valid</span> | <span style="color:#ff6b6b">'+iv+' issues</span>';const bc=document.getElementById('bulkCmt');if(bc){bc.disabled=v===0;bc.textContent='✓ Commit '+v+' Valid Rows';}const tb=document.getElementById('bulkBody');if(tb)tb.innerHTML=bulkRows.map(r=>'<tr style="'+(r.valid?'':'background:rgba(220,50,50,.06)')+'"><td>'+r.row+'</td><td>'+(r.valid?'<span style="color:var(--teal)">✓</span>':'<span style="color:#ff6b6b">✗</span>')+'</td><td><strong>'+(r.data['Name']||'—')+'</strong></td><td class="mono">'+(r.data['Contact no']||'—')+'</td><td class="m">'+((r.data['Personal Email ID']||'—').substring(0,20))+'</td><td class="m">'+(r.data['Position applied for']||'—')+'</td><td class="m">'+(r.data['Client Name']||'—')+'</td><td style="font-size:11px;color:'+(r.valid?'var(--teal)':'#ff6b6b')+'">'+(r.issues||'Ready')+'</td></tr>').join('');}
-async function commitBulk(){const valid=bulkRows.filter(r=>r.valid);if(!valid.length)return;showLoad('Adding '+valid.length+' candidates...');try{const yr=new Date().getFullYear();let nx=Math.max(0,...MD.map(r=>{const m=String(r[C.code]).match(/(\d+)$/);return m?parseInt(m[1]):0;}));const added=[];for(const rv of valid){nx++;const code='Talent+Hire/'+yr+'/'+String(nx).padStart(6,'0');const obj=rv.data;const pa=parseFloat(obj['Current Salary (Rs. PA)'])||0;const pm=pa?Math.round(pa/12):0;const epa=parseFloat(obj['Expected Salary (Rs.)'])||0;const nr={};HDR.forEach(h=>nr[h]='');nr[C.code]=code;nr[C.sourcingDate]=normDateStr(obj['Profile Sourcing date'])||today();nr[C.source]=obj['Source']||'';nr[C.sourceDetails]=obj['Source Details']||'';nr[C.name]=obj['Name']||'';const _vc=(obj['Vacancy Code']||'').trim();const _vacM=_vc?VD.find(v=>(v['Vacancy code']||v['Vacancy Code']||'').trim()===_vc&&v['Active']!=='N'):null;nr[C.location]=(_vacM&&_vacM['Location'])||obj['Current Location']||'';nr[C.dept]=(_vacM&&_vacM['Department'])||obj['Department']||'';nr[C.position]=(_vacM&&_vacM['Designation'])||obj['Position applied for']||'';nr[C.contact]=(obj['Contact no']||'').replace(/\D/g,'');nr[C.email]=obj['Personal Email ID']||'';nr[C.expYrs]=obj['Total Yrs of Exp']||'';nr[C.notice]=obj['Notice Period']||'';nr[C.company]=obj['Current Company Name']||'';nr[C.designation]=obj['Current Designation']||'';nr[C.reason]=obj['Reason for leaving']||'';nr[C.salaryPM]=pm||'';nr[C.salaryPA]=pa||'';nr[C.salaryBracket]=bkt(pa);nr[C.expectedSalary]=epa||'';nr[C.expectedBracket]=bkt(epa);nr[C.client]=_vacM?(_vacM['Company']||obj['Client Name']||''):obj['Client Name']||'';nr[C.vacCode]=_vc||'';nr[C.status]=obj['Final Status']||'Active';nr[C.dm]=STATUS_DM[nr[C.status]]||'';nr[C.followupDate]=normDateStr(obj['Follow-up Date']||'');nr[C.remark]=obj['Remark']||'';nr[C.consent]='Y';nr[C.updatedBy]=acct&&acct.name?acct.name:'';nr[C.updatedOn]=today();nr[C.reportingDate]=today();nr[C.recruiter]=(_vacM&&_vacM['Recruiter'])||(acct&&acct.name?acct.name.split(' ')[0]:'');nr[C.sNo]=MD.length+1;MD.push(nr);added.push(code);}const _clEB=writeCL('Bulk Upload',added.join(','),'Multiple','',added.length+' records','Bulk by '+(acct&&acct.name?acct.name:'Admin'));
+async function commitBulk(){const valid=bulkRows.filter(r=>r.valid);if(!valid.length)return;showLoad('Adding '+valid.length+' candidates...');try{const yr=new Date().getFullYear();let nx=Math.max(0,...MD.map(r=>{const m=String(r[C.code]).match(/(\d+)$/);return m?parseInt(m[1]):0;}));const added=[];for(const rv of valid){nx++;const code='Talent+Hire/'+yr+'/'+String(nx).padStart(6,'0');const obj=rv.data;const pa=parseFloat(obj['Current Salary (Rs. PA)'])||0;const pm=pa?Math.round(pa/12):0;const epa=parseFloat(obj['Expected Salary (Rs.)'])||0;const nr={};HDR.forEach(h=>nr[h]='');nr[C.code]=code;nr[C.sourcingDate]=normDateStr(obj['Profile Sourcing date'])||today();nr[C.source]=obj['Source']||'';nr[C.sourceDetails]=obj['Source Details']||'';nr[C.name]=obj['Name']||'';const _vc=(obj['Vacancy Code']||'').trim();const _vacM=_vc?VD.find(v=>(v['Vacancy code']||v['Vacancy Code']||'').trim()===_vc&&v['Active']!=='N'):null;nr[C.location]=(_vacM&&_vacM['Location'])||obj['Current Location']||'';nr[C.dept]=(_vacM&&_vacM['Department'])||obj['Department']||'';nr[C.position]=(_vacM&&_vacM['Designation'])||obj['Position applied for']||'';nr[C.contact]=(obj['Contact no']||'').replace(/\D/g,'');nr[C.email]=obj['Personal Email ID']||'';nr[C.expYrs]=obj['Total Yrs of Exp']||'';nr[C.notice]=obj['Notice Period']||'';nr[C.company]=obj['Current Company Name']||'';nr[C.designation]=obj['Current Designation']||'';nr[C.reason]=obj['Reason for leaving']||'';nr[C.salaryPM]=pm||'';nr[C.salaryPA]=pa||'';nr[C.salaryBracket]=bkt(pa);nr[C.expectedSalary]=epa||'';nr[C.expectedBracket]=bkt(epa);nr[C.client]=_vacM?(_vacM['Company']||obj['Client Name']||''):obj['Client Name']||'';nr[C.vacCode]=_vc||'';nr[C.status]=obj['Final Status']||'Active';nr[C.dm]=STATUS_DM[nr[C.status]]||'';nr[C.followupDate]=normDateStr(obj['Follow-up Date']||'');nr[C.remark]=obj['Remark']||'';nr[C.consent]='Y';nr[C.updatedBy]=acct&&acct.name?acct.name:'';nr[C.updatedOn]=today();nr[C.reportingDate]=today();nr[C.recruiter]=(_vacM&&_vacM['Recruiter'])||(isTeamLead()&&myRecName)||(acct&&acct.name?acct.name.split(' ')[0]:'');nr[C.sNo]=MD.length+1;MD.push(nr);added.push(code);}const _clEB=writeCL('Bulk Upload',added.join(','),'Multiple','',added.length+' records','Bulk by '+(acct&&acct.name?acct.name:'Admin'));
 // Phase 1.8 (10 Aug 2026): Excel retired as candidate source of truth — writes
 // go to the Candidates List only. Graph's List API has no native multi-item
 // batch write, so this loops per record (same pattern already proven in
@@ -5553,8 +5570,8 @@ if(_bulkFailed.length){
 // ADMIN PANEL
 // ══════════════════════════════════════════════════════
 let admInited=false;
-function initAdmin(){if(!admInited){admInited=true;switchATab('backup');}}
-function switchATab(tab){['backup','changelog','config','vacancies','billing','dashconfig','users','commonrepo','repository','remap'].forEach(t=>{const el=document.getElementById('ap-'+t);const at=document.getElementById('at-'+t);if(el)el.classList.toggle('hidden',t!==tab);if(at){at.classList.toggle('on',t===tab);}});if(tab==='backup')loadBKList();if(tab==='changelog')loadCL();if(tab==='config'){loadCfg();initMastersGrid();initAIKeyUI();initNotifyKeyUI();}if(tab==='vacancies'){renderAVacs();fillDrops();}if(tab==='billing'){loadBillingConfigUI();}if(tab==='users'){loadUsersCfg();renderUsers();}if(tab==='commonrepo'){renderCommonRepoAdmin();}if(tab==='repository'){console.log('Repository migration tab active');}if(tab==='remap'){loadRemapRequests();}}
+function initAdmin(){if(!admInited){admInited=true;switchATab(isTeamLead()?'vacancies':'backup');}}
+function switchATab(tab){if(isTeamLead()&&!LEAD_ADMIN_TABS.includes(tab))tab='vacancies';['backup','changelog','config','vacancies','billing','dashconfig','users','commonrepo','repository','remap'].forEach(t=>{const el=document.getElementById('ap-'+t);const at=document.getElementById('at-'+t);if(el)el.classList.toggle('hidden',t!==tab);if(at){at.classList.toggle('on',t===tab);}});if(tab==='backup')loadBKList();if(tab==='changelog')loadCL();if(tab==='config'){loadCfg();initMastersGrid();initAIKeyUI();initNotifyKeyUI();}if(tab==='vacancies'){renderAVacs();fillDrops();}if(tab==='billing'){loadBillingConfigUI();}if(tab==='users'){loadUsersCfg();renderUsers();}if(tab==='commonrepo'){renderCommonRepoAdmin();}if(tab==='repository'){console.log('Repository migration tab active');}if(tab==='remap'){loadRemapRequests();}}
 // BACKUP
 async function doBackup(){showLoad('Creating backup...');try{
   const ts=new Date().toISOString().replace(/[:.]/g,'-').slice(0,19);
@@ -5852,9 +5869,10 @@ function renderAVacs(){
   const fGrade=document.getElementById('avf-grade')&&document.getElementById('avf-grade').value||'';
   const tb=document.getElementById('avBody');if(!tb)return;
   // 15 Oct 2026 (Anne): see which vacancies have no billing Grade without opening each one. Counted over active, open vacancies.
-  const _noGrade=VD.filter(v=>!String(v['Grade']||'').trim()&&v['Active']!=='N'&&(v['Current Status']||'Open')==='Open').length;
+  const _noGrade=VD.filter(v=>!leadOutsideTeam(v['Recruiter'])&&!String(v['Grade']||'').trim()&&v['Active']!=='N'&&(v['Current Status']||'Open')==='Open').length;
   const _gn=document.getElementById('avf-gradenote');if(_gn)_gn.innerHTML=_noGrade?'<a href="#" style="color:var(--gold);text-decoration:none" onclick="event.preventDefault();var g=document.getElementById(\'avf-grade\');g.value=\'__none\';renderAVacs()">⚠ '+_noGrade+' open without a grade</a>':'<span style="color:var(--teal)">✓ every open vacancy has a grade</span>';
   const vis=VD.filter(v=>{
+    if(leadOutsideTeam(v['Recruiter']))return false;
     if(fCli&&(v['Company']||'')!==fCli)return false;
     if(fRec&&(v['Recruiter']||'')!==fRec)return false;
     if(fDept&&(v['Department']||'')!==fDept)return false;
@@ -5866,11 +5884,12 @@ function renderAVacs(){
   });
   if(!vis.length){tb.innerHTML='<tr><td colspan="11" style="text-align:center;padding:20px;color:var(--w60)">'+(VD.length?'No vacancies match filters':'No vacancies yet.')+'</td></tr>';return;}
   tb.innerHTML=vis.map(v=>{const i=VD.indexOf(v);const code=v['Vacancy code']||v['Vacancy Code']||'—';const st=v['Current Status']||'Open';const act=v['Active']!=='N';return'<tr style="'+(act?'':'opacity:.5')+'"><td class="mono" style="font-size:10px">'+code+'</td><td class="m">'+v['Company']+'</td><td><strong>'+v['Designation']+'</strong></td><td class="m">'+v['Department']+'</td><td class="m">'+v['Location']+'</td><td class="m">'+v['Monthly Budget']+'</td><td class="m">'+(String(v['Grade']||'').trim()?escHtml(v['Grade']):'<span class="badge" style="background:rgba(233,152,43,.15);color:var(--gold);font-size:10px">Not set</span>')+'</td><td class="m">'+v['Recruiter']+'</td><td><span class="badge '+bdg(st)+'">'+st+'</span></td><td><span class="badge '+(act?'b-active':'b-inactive')+'">'+(act?'Active':'Inactive')+'</span></td><td><div class="flex gap8"><button class="btn btn-ghost btn-sm" onclick="editAVac('+i+')">Edit</button><button class="btn btn-ghost btn-sm" style="color:'+(act?'#ff6b6b':'var(--teal)')+'" onclick="toggleVacAct('+i+')">'+(act?'Inactive':'Activate')+'</button></div></td></tr>';}).join('');}
-function editAVac(idx){vacEIdx=idx;const v=VD[idx];if(!v)return;fillDrops();['avCli','avDept','avLoc','avRec','avPriority','avStat','avGrade'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});const map=[['avCli','Company'],['avRole','Designation'],['avDept','Department'],['avLoc','Location'],['avBudgetMin','Budget Min'],['avBudgetMax','Budget Max'],['avExp','Experience'],['avRec','Recruiter'],['avTgt','Target Fill Date'],['avStat','Current Status'],['avHiringMgr','Hiring Manager'],['avMgrName','Manager Name'],['avDateVac','Date of Vacancy'],['avRemarks','Remarks'],['avJDLink','JD Link'],['avPositions','Positions Count'],['avPriority','Priority'],['avGrade','Grade']];map.forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.value=v[key]||'';});const a=document.getElementById('avAct');if(a)a.value=v['Active']!=='N'?'Y':'N';const ev=document.getElementById('avExtVis');if(ev)ev.value=v['Externally Visible']==='Y'?'Y':'N';populateAvJDSel(v['JD Link']||'');showVacFormModal('✏ Edit Vacancy');}
+function editAVac(idx){if(VD[idx]&&leadOutsideTeam(VD[idx]['Recruiter'])){toast('warn','Not your team','You can edit vacancies of your own team only.');return;}vacEIdx=idx;const v=VD[idx];if(!v)return;fillDrops();['avCli','avDept','avLoc','avRec','avPriority','avStat','avGrade'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});const map=[['avCli','Company'],['avRole','Designation'],['avDept','Department'],['avLoc','Location'],['avBudgetMin','Budget Min'],['avBudgetMax','Budget Max'],['avExp','Experience'],['avRec','Recruiter'],['avTgt','Target Fill Date'],['avStat','Current Status'],['avHiringMgr','Hiring Manager'],['avMgrName','Manager Name'],['avDateVac','Date of Vacancy'],['avRemarks','Remarks'],['avJDLink','JD Link'],['avPositions','Positions Count'],['avPriority','Priority'],['avGrade','Grade']];map.forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.value=v[key]||'';});const a=document.getElementById('avAct');if(a)a.value=v['Active']!=='N'?'Y':'N';const ev=document.getElementById('avExtVis');if(ev)ev.value=v['Externally Visible']==='Y'?'Y':'N';populateAvJDSel(v['JD Link']||'');showVacFormModal('✏ Edit Vacancy');}
 async function saveVac(){
 const cli=gv('avCli'),role=gv('avRole'),dept=gv('avDept');
 if(!cli||!role||!dept){showAlert('avAlert','err','Client, Role and Department required.');return;}
 const isNew=vacEIdx===-1;
+if(isTeamLead()&&(leadOutsideTeam(gv('avRec'))||(!isNew&&leadOutsideTeam((VD[vacEIdx]||{})['Recruiter'])))){showAlert('avAlert','err','Assign the vacancy to yourself or a recruiter who reports to you.');return;}
 const vd={'Company':cli,'Designation':role,'Department':dept,'Location':gv('avLoc'),'Monthly Budget':gv('avBudgetMin')?gv('avBudgetMin')+' - '+gv('avBudgetMax'):gv('avBudgetMax')||'','Budget Min':gv('avBudgetMin'),'Budget Max':gv('avBudgetMax'),'Experience':gv('avExp'),'Recruiter':gv('avRec'),'Hiring Manager':gv('avHiringMgr'),'Manager Name':gv('avMgrName'),'Date of Vacancy':gv('avDateVac'),'Target Fill Date':gv('avTgt'),'Priority':gv('avPriority'),'Grade':gv('avGrade'),'Positions Count':gv('avPositions')||'1','Remarks':gv('avRemarks'),'JD Link':gv('avJDLink'),'Current Status':gv('avStat')||'Open','Active':document.getElementById('avAct')?document.getElementById('avAct').value:'Y','Externally Visible':document.getElementById('avExtVis')?document.getElementById('avExtVis').value:'N'};
 if(isNew){const yr=new Date().getFullYear();const mx=Math.max(0,...VD.map(v=>{const m=String(v['Vacancy code']||v['Vacancy Code']||'').match(/(\d+)$/);return m?parseInt(m[1]):0;}));vd['Vacancy code']='VC-'+yr+'-'+String(mx+1).padStart(4,'0');vd['Sr. No.']=VD.length+1;VD.push(vd);}else{// Field-level merge: only apply non-blank form values; never clear existing JD Link with blank
 const _ex=VD[vacEIdx];const _oldVacStatus=_ex['Current Status'];const _patch={};Object.entries(vd).forEach(([k,v])=>{if(k==='JD Link'){if(v)_patch[k]=v;// preserve existing if form blank
@@ -5961,7 +5980,7 @@ if(!isNew && vd['Recruiter']){
 renderAVacs();renderVac();fillPosDrop();renderRec();loadDash();
 toast('ok',isNew?'Vacancy Added':'Vacancy Updated',role+' @ '+cli);
 showAlert('avAlert','ok','✅ '+(isNew?'Created':'Updated')+': '+vd['Vacancy code']);}
-async function toggleVacAct(idx){const _oldVacActive=VD[idx]['Active'];VD[idx]['Active']=VD[idx]['Active']==='N'?'Y':'N';
+async function toggleVacAct(idx){if(leadOutsideTeam((VD[idx]||{})['Recruiter'])){toast('warn','Not your team','You can change vacancies of your own team only.');return;}const _oldVacActive=VD[idx]['Active'];VD[idx]['Active']=VD[idx]['Active']==='N'?'Y':'N';
 // Anne's decision #5 (25 Sep 2026, Effort+Incentive Metrics Audit) — same
 // vacancy Change Log logging saveVac() now does for status changes, applied
 // here for the Active toggle too, since that's the other main vacancy-level
@@ -5979,12 +5998,13 @@ try{
 }catch(vacListErr){console.warn('toggleVacAct: Vacancies List dual-write failed:',vacListErr.message);}
 renderAVacs();renderVac();fillPosDrop();toast('info','Vacancy Updated',VD[idx]['Designation']+' is now '+(VD[idx]['Active']==='N'?'Inactive':'Active'));}
 // USERS
-function openAddUser(){document.getElementById('uEI').value='-1';['uUN','uUE'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});const ut=document.getElementById('uUT');if(ut)ut.value='internal';const us=document.getElementById('uUS');if(us)us.value='Active';onUType();document.getElementById('uForm2').classList.remove('hidden');}
-function onUType(){const t=gv('uUT');const rf=document.getElementById('uRF');const cf=document.getElementById('uCF');const crf=document.getElementById('uCRF');if(rf)rf.classList.toggle('hidden',t!=='internal');if(cf)cf.classList.toggle('hidden',t!=='client');if(crf)crf.classList.toggle('hidden',t!=='client');}
-async function saveUser(){const nm=gv('uUN'),em=gv('uUE').toLowerCase(),type=gv('uUT');const role=type==='client'?gv('uCR'):gv('uUR');const client=type==='client'?gv('uUC'):'';const status=gv('uUS');if(!nm||!em){showAlert('uAlert2','err','Name and email required.');return;}if(!em.includes('@')){showAlert('uAlert2','err','Valid email required.');return;}const ei=parseInt(gv('uEI'));const ud={name:nm,email:em,type,role,client,active:status==='Active'};if(ei===-1){if(appUsers.find(u=>u.email===em)){showAlert('uAlert2','err','Email already exists.');return;}appUsers.push(ud);}else{appUsers[ei]=ud;}await saveUsersCfg();document.getElementById('uForm2').classList.add('hidden');renderUsers();toast('ok',ei===-1?'User Added':'User Updated',nm+' — '+role);}
-function editUser(idx){const u=appUsers[idx];if(!u)return;document.getElementById('uEI').value=idx;const nm=document.getElementById('uUN');if(nm)nm.value=u.name;const em=document.getElementById('uUE');if(em)em.value=u.email;const ut=document.getElementById('uUT');if(ut)ut.value=u.type||'internal';const us=document.getElementById('uUS');if(us)us.value=u.active?'Active':'Inactive';onUType();if(u.type==='client'){const cr=document.getElementById('uCR');if(cr)cr.value=u.role||'Client Recruiter';const uc=document.getElementById('uUC');if(uc)uc.value=u.client||'';}else{const ur=document.getElementById('uUR');if(ur)ur.value=u.role||'Recruiter';}document.getElementById('uForm2').classList.remove('hidden');}
+function fillReportsTo(current,selfEmail){const sel=document.getElementById('uRT');if(!sel)return;const leads=appUsers.filter(u=>u.active&&u.role==='Team Lead'&&u.email!==selfEmail);sel.innerHTML='<option value="">— None —</option>'+leads.map(u=>'<option value="'+escHtml(u.email)+'">'+escHtml(u.name)+'</option>').join('');if(current&&!leads.some(u=>u.email===current)){const o=document.createElement('option');o.value=current;o.textContent=current+' (not an active Team Lead)';sel.appendChild(o);}sel.value=current||'';}
+function openAddUser(){fillReportsTo('','');document.getElementById('uEI').value='-1';['uUN','uUE'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});const ut=document.getElementById('uUT');if(ut)ut.value='internal';const us=document.getElementById('uUS');if(us)us.value='Active';onUType();document.getElementById('uForm2').classList.remove('hidden');}
+function onUType(){const t=gv('uUT');const rf=document.getElementById('uRF');const cf=document.getElementById('uCF');const crf=document.getElementById('uCRF');if(rf)rf.classList.toggle('hidden',t!=='internal');const rtf=document.getElementById('uRTF');if(rtf)rtf.classList.toggle('hidden',t!=='internal');if(cf)cf.classList.toggle('hidden',t!=='client');if(crf)crf.classList.toggle('hidden',t!=='client');}
+async function saveUser(){const nm=gv('uUN'),em=gv('uUE').toLowerCase(),type=gv('uUT');const role=type==='client'?gv('uCR'):gv('uUR');const client=type==='client'?gv('uUC'):'';const status=gv('uUS');if(!nm||!em){showAlert('uAlert2','err','Name and email required.');return;}if(!em.includes('@')){showAlert('uAlert2','err','Valid email required.');return;}const ei=parseInt(gv('uEI'));const ud={name:nm,email:em,type,role,client,active:status==='Active',reportsTo:type==='internal'?gv('uRT'):''};if(ei===-1){if(appUsers.find(u=>u.email===em)){showAlert('uAlert2','err','Email already exists.');return;}appUsers.push(ud);}else{appUsers[ei]=ud;}await saveUsersCfg();document.getElementById('uForm2').classList.add('hidden');renderUsers();toast('ok',ei===-1?'User Added':'User Updated',nm+' — '+role);}
+function editUser(idx){const u=appUsers[idx];if(!u)return;fillReportsTo(u.reportsTo||'',u.email);document.getElementById('uEI').value=idx;const nm=document.getElementById('uUN');if(nm)nm.value=u.name;const em=document.getElementById('uUE');if(em)em.value=u.email;const ut=document.getElementById('uUT');if(ut)ut.value=u.type||'internal';const us=document.getElementById('uUS');if(us)us.value=u.active?'Active':'Inactive';onUType();if(u.type==='client'){const cr=document.getElementById('uCR');if(cr)cr.value=u.role||'Client Recruiter';const uc=document.getElementById('uUC');if(uc)uc.value=u.client||'';}else{const ur=document.getElementById('uUR');if(ur)ur.value=u.role||'Recruiter';}document.getElementById('uForm2').classList.remove('hidden');}
 async function toggleUser(idx){appUsers[idx].active=!appUsers[idx].active;await saveUsersCfg();renderUsers();toast('info','User Updated',appUsers[idx].name+' is now '+(appUsers[idx].active?'active':'inactive'));const mr=M.recruiters.find(r=>r.name===appUsers[idx].name);if(mr){mr.active=appUsers[idx].active;fillDrops();}}
-function renderUsers(){const tb=document.getElementById('uBody');if(!tb)return;if(!appUsers.length){tb.innerHTML='<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--w60)">No users configured. Add your first user above.</td></tr>';return;}const RC={'Super Admin':'var(--teal)','Admin':'var(--gold)','Recruiter':'#9b72d4','Client Recruiter':'var(--w60)','Client Manager':'var(--w60)','Client Head':'var(--gold)'};tb.innerHTML=appUsers.map((u,i)=>'<tr style="'+(u.active?'':'opacity:.5')+'"><td><strong>'+u.name+'</strong></td><td class="mono" style="font-size:10px">'+u.email+'</td><td class="m">'+(u.type==='client'?'Client':'Internal')+'</td><td><span style="color:'+(RC[u.role]||'var(--w60)')+';font-size:11px;font-weight:600">'+u.role+'</span></td><td class="m">'+(u.client||'—')+'</td><td><span class="badge '+(u.active?'b-active':'b-inactive')+'">'+(u.active?'Active':'Inactive')+'</span></td><td><div class="flex gap8"><button class="btn btn-ghost btn-sm" onclick="editUser('+i+')">Edit</button><button class="btn btn-ghost btn-sm" style="color:'+(u.active?'#ff6b6b':'var(--teal)')+'" onclick="toggleUser('+i+')">'+(u.active?'Inactive':'Activate')+'</button></div></td></tr>').join('');}
+function renderUsers(){const tb=document.getElementById('uBody');if(!tb)return;if(!appUsers.length){tb.innerHTML='<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--w60)">No users configured. Add your first user above.</td></tr>';return;}const RC={'Super Admin':'var(--teal)','Admin':'var(--gold)','Team Lead':'#5B9FD4','Recruiter':'#9b72d4','Client Recruiter':'var(--w60)','Client Manager':'var(--w60)','Client Head':'var(--gold)'};tb.innerHTML=appUsers.map((u,i)=>'<tr style="'+(u.active?'':'opacity:.5')+'"><td><strong>'+u.name+'</strong></td><td class="mono" style="font-size:10px">'+u.email+'</td><td class="m">'+(u.type==='client'?'Client':'Internal')+'</td><td><span style="color:'+(RC[u.role]||'var(--w60)')+';font-size:11px;font-weight:600">'+u.role+'</span>'+(u.reportsTo?'<div style="font-size:10px;color:var(--w60)">reports to '+escHtml((appUsers.find(x=>x.email===u.reportsTo)||{}).name||u.reportsTo)+'</div>':'')+'</td><td class="m">'+(u.client||'—')+'</td><td><span class="badge '+(u.active?'b-active':'b-inactive')+'">'+(u.active?'Active':'Inactive')+'</span></td><td><div class="flex gap8"><button class="btn btn-ghost btn-sm" onclick="editUser('+i+')">Edit</button><button class="btn btn-ghost btn-sm" style="color:'+(u.active?'#ff6b6b':'var(--teal)')+'" onclick="toggleUser('+i+')">'+(u.active?'Inactive':'Activate')+'</button></div></td></tr>').join('');}
 
 // ══════════════════════════════════════════════════════
 // UTILITIES
@@ -9728,6 +9748,7 @@ function openLogAltSourcing(vacCode, client){
 }
 
 async function saveAltSourcing(vacCode){
+  if(isTeamLead()&&effortRecSel&&effortRecSel!==myRecName){toast('warn','View only','Only '+effortRecSel+' or an Admin can log sourcing on this portfolio.');return;}
   const date=gv('altDate'), channel=gv('altChannel'), action=gv('altAction'), result=gv('altResult');
   if(!date||!channel||!action){toast('warn','Required','Date, channel and action taken are required.');return;}
   try{
@@ -10331,11 +10352,11 @@ function switchHomeTab(tab, recOverride){
 
 function initHomeEffortPicker(){
   const isAdmin = curRole==='Admin'||curRole==='Super Admin';
-  effortRecSel = myRecName || effortRecSel || '';
+  effortRecSel = isTeamLead() ? (teamNames().includes(effortRecSel)?effortRecSel:myRecName) : (myRecName || effortRecSel || '');
   const picker = document.getElementById('effort-rec-picker');
   if(!picker) return;
-  if(isAdmin){
-    const recs = mA('recruiters');
+  if(isAdmin||isTeamLead()){
+    const recs = isTeamLead() ? teamNames() : mA('recruiters');
     if(!effortRecSel && recs.length) effortRecSel = recs[0];
     picker.innerHTML = '<label style="font-size:10px;color:var(--w60);text-transform:uppercase;letter-spacing:.5px">Viewing</label>'+
       '<select id="effort-rec-select" onchange="onEffortRecChange()" style="width:auto">'+
@@ -10369,7 +10390,7 @@ async function loadHomeEffortTab(tab){
 // Talent Insights page 2 — Manager Report, moved in from the retired
 // Effort panel (25 Sep 2026). Admin/Super Admin only, same as before.
 function switchAnalyticsTab(tab){
-  const isAdmin = curRole==='Admin'||curRole==='Super Admin';
+  const isAdmin = curRole==='Admin'||curRole==='Super Admin'||isTeamLead();
   if(tab==='manager' && !isAdmin){ toast('warn','Manager Report','Admin access only.'); tab='insights'; }
   ['insights','manager'].forEach(t=>{
     const btn=document.getElementById('ait-'+t); if(btn)btn.classList.toggle('on',t===tab);
@@ -10390,13 +10411,13 @@ function effortStatusBadge(status){
 // Only the revenue-phase (month 4+) recruiter has a slab; ramp-up months are activity based.
 function incentiveFootnoteHtml(recName){
   try{
-    if(!recName)return '';
+    if(!recName||(isTeamLead()&&recName!==myRecName))return ''; // a lead is not shown a team member's salary-based figures
     const p=getActivePolicyPeriod();if(!p)return '';
     const ph=getRecruiterPhase(recName,today());
     if(ph.phase!=='revenue')return '';
     const wrap=t=>'<div style="font-size:11px;color:var(--w60);margin-top:14px;padding-top:8px;border-top:1px solid var(--w08);line-height:1.7">💡 <strong style="color:var(--ow)">Incentive outlook, this month</strong> — '+t+'</div>';
     const salary=recruiterSalary(recName);
-    if(!salary)return (curRole==='Recruiter')?'':wrap('monthly salary is not set for '+escHtml(recName)+' in Config → Recruiters, so no slab can be shown.');
+    if(!salary)return myRecName?'':wrap('monthly salary is not set for '+escHtml(recName)+' in Config → Recruiters, so no slab can be shown.');
     const t=today(),mFrom=t.slice(0,8)+'01',mTo=t.slice(0,8)+'31';
     const joined=MD.filter(r=>isJoinedInPeriod(r,mFrom,mTo)&&r[C.recruiter]===recName);
     const rev=joined.reduce((a,r)=>a+calcFirmFee(parseExp(r[C.expYrs]),(parseFloat(r[C.offeredSalary])||0),r[C.client],r[C.doj],r[C.code]),0);
@@ -10664,7 +10685,7 @@ async function renderEffortComparison(){
   const bodyEl = document.getElementById('ef-compare-body'); if(!bodyEl) return;
   showLoad('Loading manager report...');
   const {from, to} = effortPeriodRange(effortReportPeriod);
-  const recs = mA('recruiters');
+  const recs = mA('recruiters').filter(n=>!leadOutsideTeam(n));
   const rows = [];
   let _allCL = [], _screened = [];
   try{
@@ -11428,13 +11449,13 @@ function prioMyRequestsHtml(rows){
 // Home badge for Admin / Super Admin: how many requests are waiting, across the last week, for pilot recruiters.
 async function prioInboxScan(){
   const badge=document.getElementById('ht-prio-inbox');if(!badge)return;
-  if(!prioIsAdmin()||_prioListState==='missing'){badge.style.display='none';return;}
+  if(!prioCanManage()||_prioListState==='missing'){badge.style.display='none';return;}
   try{
     let items=null;
     try{items=await prioFetchRows("fields/PlanDate ge '"+addDays(today(),-PRIO_REQ_WINDOW_DAYS)+"'");}
     catch(e){items=await prioFetchRows("fields/PlanDate eq '"+today()+"'");}
     if(!items){badge.style.display='none';return;}
-    const pilot=mA('priorityPilot').filter(n=>mA('recruiters').includes(n));
+    const pilot=prioMgrPilot();
     const pend=prioRequests(items.map(prioItemToRow)).filter(x=>x.pending&&pilot.includes(x.rec));
     const byDate={};pend.forEach(x=>{byDate[x.date]=(byDate[x.date]||0)+1;});
     const dates=Object.keys(byDate).sort();
@@ -11445,10 +11466,10 @@ async function prioInboxScan(){
   }catch(e){console.warn('priorities inbox scan',e);}
 }
 function prioInboxStart(){
-  if(!prioIsAdmin())return;
+  if(!prioCanManage())return;
   prioInboxScan();
   if(_prioInboxTimer)return;
-  _prioInboxTimer=setInterval(()=>{if(!document.hidden&&prioIsAdmin())prioInboxScan();},120000);
+  _prioInboxTimer=setInterval(()=>{if(!document.hidden&&prioCanManage())prioInboxScan();},120000);
 }
 function prioGoInbox(){
   _prioMgrDate=(_prioInbox.date&&_prioInbox.date!==today())?_prioInbox.date:'';
@@ -11464,15 +11485,18 @@ function prioOtherDaysHtml(date){
 
 let _prioMgrDate='';
 function prioIsAdmin(){return curRole==='Admin'||curRole==='Super Admin';}
+// Admins manage every pilot recruiter; a Team Lead manages the pilot recruiters who report to them (not themself).
+function prioCanManage(){return prioIsAdmin()||isTeamLead();}
+function prioMgrPilot(){const p=mA('priorityPilot').filter(n=>mA('recruiters').includes(n));return isTeamLead()?p.filter(n=>teamMemberNames().includes(n)):p;}
 async function renderPriorityManager(){
-  const el=document.getElementById('ef-prio-mgr');if(!el||!prioIsAdmin())return;
+  const el=document.getElementById('ef-prio-mgr');if(!el||!prioCanManage())return;
   const date=_prioMgrDate||today();
   el.innerHTML='<div class="sl2" style="margin:18px 0 8px">☀️ Priorities — manager view</div><div style="font-size:11px;color:var(--w60)">Loading…</div>';
-  const pilot=mA('priorityPilot').filter(n=>mA('recruiters').includes(n));
+  const pilot=prioMgrPilot();
   let html='<div class="sl2" style="margin:18px 0 8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">☀️ Priorities — manager view <input type="date" id="pr-mgr-date" value="'+date+'" style="width:auto" onchange="_prioMgrDate=this.value;renderPriorityManager()"> <button class="btn btn-ghost btn-sm" onclick="renderPriorityManager()">↻ Refresh</button></div>'+
     '<div style="font-size:11px;color:var(--w60);margin-bottom:10px">Focus items and suggestions from a recruiter wait here for your Accept or Decline. Your own edits are optional, visible to the recruiter as "Changed by", and saved with who changed what and when. Not confirmed means no update on record yet — it is not a failure.</div>';
   html+=prioOtherDaysHtml(date);
-  if(!pilot.length)html+='<div style="font-size:11px;color:var(--w60)">No pilot recruiters set (Config → Masters → Priorities Pilot).</div>';
+  if(!pilot.length)html+='<div style="font-size:11px;color:var(--w60)">'+(isTeamLead()?'None of the recruiters who report to you are in the Priorities Pilot yet.':'No pilot recruiters set (Config → Masters → Priorities Pilot).')+'</div>';
   for(const rec of pilot){
     let rows=null,err='';
     try{rows=await prioFetchRows("fields/PlanDate eq '"+date+"' and fields/Recruiter eq '"+rec+"'");}catch(e){err=String(e.message||e).slice(0,140);}
@@ -12132,7 +12156,7 @@ function renderJDList(){
       '<button class="btn btn-ghost btn-sm jd-guide" data-idx="'+i+'" title="View Interview Guide / Role Context">📋 Guide</button>'+
       (canEditRepo?'<button class="btn btn-ghost btn-sm jd-edit" data-idx="'+i+'" style="padding:3px 9px">✏ Edit</button>':'')+
       '<button class="btn btn-ghost btn-sm jd-wa" data-idx="'+i+'" title="Send via WhatsApp">📱 WA</button>'+
-      (canEditRepo?'<button class="btn btn-ghost btn-sm jd-del" data-idx="'+i+'" style="color:#ff6b6b">✕</button>':'')+'</div>';
+      (prioIsAdmin()?'<button class="btn btn-ghost btn-sm jd-del" data-idx="'+i+'" style="color:#ff6b6b">✕</button>':'')+'</div>';
   }).join('');
   setTimeout(function(){
     document.querySelectorAll('.jd-guide').forEach(el=>{el.addEventListener('click',function(){openInterviewGuidePreview(parseInt(this.getAttribute('data-idx')));});});
@@ -12168,7 +12192,7 @@ function renderScripts(){
       '<div style="font-size:11px;color:var(--w60)">'+(s.category||'')+(s.tags?' · '+s.tags:'')+'</div></div>'+
       '<span style="font-size:11px;color:var(--teal)">▼ expand</span>'+
       '<button class="btn btn-ghost btn-sm sc-copy" data-idx="'+i+'" style="padding:3px 8px;font-size:10px">Copy</button>'+
-      (canEditRepo?'<button class="btn btn-ghost btn-sm sc-del" data-idx="'+i+'" style="color:#ff6b6b;padding:3px 8px;font-size:10px">✕</button>':'')+'</div>'+
+      (prioIsAdmin()?'<button class="btn btn-ghost btn-sm sc-del" data-idx="'+i+'" style="color:#ff6b6b;padding:3px 8px;font-size:10px">✕</button>':'')+'</div>'+
       '<div id="'+divId+'" class="hidden" style="padding:12px 14px;border-top:1px solid var(--w08);font-size:12px;color:var(--ow);white-space:pre-wrap;line-height:1.6">'+escHtml(s.content)+'</div></div>';
   }).join('');
   setTimeout(function(){
@@ -12178,9 +12202,9 @@ function renderScripts(){
   }, 0);
 }
 // Help
-function openAddHelp(){if(!canEditRepo){toast('warn','Access Denied','Repository editing is restricted to Administrators.');return;}['hp-title','hp-tags','hp-content'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});document.getElementById('hp-add-form').classList.remove('hidden');}
+function openAddHelp(){if(!prioIsAdmin()){toast('warn','Access Denied','Repository editing is restricted to Administrators.');return;}['hp-title','hp-tags','hp-content'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});document.getElementById('hp-add-form').classList.remove('hidden');}
 function saveHelp(){
-  if(!canEditRepo){toast('warn','Access Denied','Repository editing is restricted to Administrators.');return;}
+  if(!prioIsAdmin()){toast('warn','Access Denied','Repository editing is restricted to Administrators.');return;}
   const title=gv('hp-title'),content=gv('hp-content');
   if(!title||!content){toast('warn','Required','Title and content are required.');return;}
   repoData.help.push({id:Date.now(),title,category:gv('hp-category'),tags:gv('hp-tags'),content,added:today()});
@@ -12199,7 +12223,7 @@ function renderHelp(){
     html+='<div style="margin-bottom:16px"><div class="sl2">'+cat+'</div>';
     items.forEach(function(h,idx){
       const helpId='hp-content-'+repoData.help.indexOf(h);
-      html+='<div style="background:var(--w06);border:1px solid var(--w08);border-radius:var(--rs);margin-bottom:6px;overflow:hidden"><div style="display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer" class="hp-toggle" data-target="'+helpId+'"><div style="flex:1"><div style="font-size:13px;font-weight:600">'+h.title+'</div>'+(h.tags?'<div style="font-size:11px;color:var(--w60)">'+h.tags+'</div>':'')+'</div><span style="font-size:11px;color:var(--teal)">▼ expand</span>'+(canEditRepo?'<button class="btn btn-ghost btn-sm hp-del" data-idx="'+repoData.help.indexOf(h)+'" style="color:#ff6b6b;padding:3px 8px;font-size:10px">✕</button>':'')+'</div><div id="'+helpId+'" class="hidden" style="padding:12px 14px;border-top:1px solid var(--w08);font-size:12px;color:var(--ow);white-space:pre-wrap;line-height:1.7">'+h.content+'</div></div>';
+      html+='<div style="background:var(--w06);border:1px solid var(--w08);border-radius:var(--rs);margin-bottom:6px;overflow:hidden"><div style="display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer" class="hp-toggle" data-target="'+helpId+'"><div style="flex:1"><div style="font-size:13px;font-weight:600">'+h.title+'</div>'+(h.tags?'<div style="font-size:11px;color:var(--w60)">'+h.tags+'</div>':'')+'</div><span style="font-size:11px;color:var(--teal)">▼ expand</span>'+(prioIsAdmin()?'<button class="btn btn-ghost btn-sm hp-del" data-idx="'+repoData.help.indexOf(h)+'" style="color:#ff6b6b;padding:3px 8px;font-size:10px">✕</button>':'')+'</div><div id="'+helpId+'" class="hidden" style="padding:12px 14px;border-top:1px solid var(--w08);font-size:12px;color:var(--ow);white-space:pre-wrap;line-height:1.7">'+h.content+'</div></div>';
     });
     html+='</div>';
   });
@@ -12210,7 +12234,7 @@ function renderHelp(){
   }, 0);
 }
 
-function delRepo(type,idx){if(!canEditRepo){toast('warn','Access Denied','Repository editing is restricted to Administrators.');return;}if(confirm('Delete this item?')){const removed=repoData[type][idx];repoData[type].splice(idx,1);if(type==='jds'){if(removed&&removed._spItemId)deleteJDFromList(removed._spItemId);renderJDList();}else{saveRepoData();if(type==='scripts')renderScripts();if(type==='help')renderHelp();}}}
+function delRepo(type,idx){if(!prioIsAdmin()){toast('warn','Access Denied','Repository editing is restricted to Administrators.');return;}if(confirm('Delete this item?')){const removed=repoData[type][idx];repoData[type].splice(idx,1);if(type==='jds'){if(removed&&removed._spItemId)deleteJDFromList(removed._spItemId);renderJDList();}else{saveRepoData();if(type==='scripts')renderScripts();if(type==='help')renderHelp();}}}
 function saveRepoData(){
   if(WB){try{
     const rows=[['type','data'],
@@ -12424,7 +12448,7 @@ function dlChartPNG(canvasId, name) {
   <div id="vc-body" style="flex:1;overflow-y:auto;padding:16px 20px"></div>
   <div style="display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--w08);flex-shrink:0">
     <button class="btn btn-ghost btn-sm" onclick="closeViewCandModal()">Close</button>
-    <button class="btn btn-t btn-sm" onclick="closeViewCandModal();if(window._mc)qUpd(window._mc)">Update Record</button>
+    <button class="btn btn-t btn-sm" id="vcUpdBtn" onclick="closeViewCandModal();if(window._mc)qUpd(window._mc)">Update Record</button>
   </div>
 </div>
 </div>
@@ -14134,6 +14158,8 @@ async function loadRemapRequests(){
     const data=await res.json();
     REMAP_REQUESTS=((data&&data.value)||[]).map(it=>({id:it.id,...it.fields}))
       .sort((a,b)=>(b.RaisedOn||'').localeCompare(a.RaisedOn||''));
+    // A Team Lead sees requests raised by their own recruiters (never their own) for a recruiter in the team.
+    if(isTeamLead())REMAP_REQUESTS=REMAP_REQUESTS.filter(q=>{if(!teamMemberNames().includes(q.RaisedBy))return false;let to='';try{to=JSON.parse(q.FormDataJSON||'{}').rec||'';}catch(e){}return !to||teamNames().includes(to);});
   }catch(e){
     console.warn('loadRemapRequests failed:',e.message);
     if(listEl)listEl.innerHTML='<div style="text-align:center;padding:24px;color:#ff6b6b">Could not load Remap Requests: '+e.message+'</div>';
@@ -14187,6 +14213,7 @@ async function approveRemapRequest(itemId){
   let fv;
   try{fv=JSON.parse(req.FormDataJSON);}catch(e){toast('err','Cannot Approve','Captured form data is corrupted: '+e.message);return;}
   fv.prevCode=req.MatchedCode||'';
+  fv.keepRec=true; // the new record goes to the recruiter on the request, not to whoever approves it
   showLoad('Creating linked candidate record...');
   const res=await createCandidateFromForm(fv);
   if(!res.ok){hideLoad();toast('err','Approve Failed',res.error);return;}
@@ -14363,7 +14390,7 @@ async function viewScreenedModal(ref){
 // Resumes screened and NOT pushed have no stored score anywhere — they stay
 // blank. Flat-map PATCH, failures counted and shown (architecture Rule 12).
 async function backfillScreenedData(){
-  if(!canEditRepo){toast('warn','Access Denied','Backfill is restricted to Administrators.');return;}
+  if(!prioIsAdmin()){toast('warn','Access Denied','Backfill is restricted to Administrators.');return;}
   showLoad('Reading screening list...');
   let rows;
   try{rows=await loadScreenedPoolFromList();}catch(e){hideLoad();toast('err','Backfill',e.message);return;}
@@ -15537,7 +15564,7 @@ async function _patchJDMatchSummaryField(jd,attempt){
   }
 }
 async function backfillJDMatchSummaries(){
-  if(!canEditRepo){toast('warn','Access Denied','Repository editing is restricted to Administrators.');return;}
+  if(!prioIsAdmin()){toast('warn','Access Denied','Repository editing is restricted to Administrators.');return;}
   const targets=repoData.jds.filter(j=>!j.matchSummary&&j.link);
   const skippedNoLink=repoData.jds.filter(j=>!j.matchSummary&&!j.link).length;
   if(!targets.length){
@@ -16734,7 +16761,7 @@ function initRptCard(){
 }
 
 function _rptRec(){
-  if(curRole==='Recruiter')return myRecName||(curUser&&curUser.name)||'';
+  if(curRole==='Recruiter'||isTeamLead())return myRecName||(curUser&&curUser.name)||'';
   const sel=document.getElementById('rpt-rec-sel');
   return sel?sel.value:'';
 }
