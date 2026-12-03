@@ -3529,7 +3529,7 @@ function goPanel(name){
   }
   if(name==='incentive'){
     const incRec=document.getElementById('inc-rec');
-    if(incRec){incRec.innerHTML='<option value="">Me (Logged In)</option>';mA('recruiters').forEach(r=>{const o=document.createElement('option');o.value=r;o.textContent=r;incRec.appendChild(o);});}
+    if(incRec){incRec.innerHTML='<option value="">Me (Logged In)</option>';mA('recruiters').filter(canSeeSalary).forEach(r=>{const o=document.createElement('option');o.value=r;o.textContent=r;incRec.appendChild(o);});}
     const projRec=document.getElementById('proj-rec');
     if(projRec){projRec.innerHTML='<option value="">All Recruiters</option>';mA('recruiters').forEach(r=>{const o=document.createElement('option');o.value=r;o.textContent=r;projRec.appendChild(o);});}
     renderPolicyBadge();calcIncentives();
@@ -5752,8 +5752,13 @@ function setRecruiterSalary(idx, val){
   if(val===''||n===0)delete M.recruiters[idx].salary;else M.recruiters[idx].salary=n;
   saveMastersCfg(); // not silent: reports success or failure itself
 }
-// Monthly gross salary configured for a recruiter (0 when not set).
-function recruiterSalary(name){const r=(M.recruiters||[]).find(x=>x.name===name);return r&&r.salary?(parseFloat(r.salary)||0):0;}
+// Who may see a recruiter's salary (30 Nov 2026, Anne): Admins see everyone's, a Team Lead their own and their team's,
+// a recruiter only their own. This controls what the screens show, not who can read the Config sheet.
+function canSeeSalary(name){return !!name&&(prioIsAdmin()||teamNames().includes(name));}
+// The recruiter My Earnings is showing: the picked one, otherwise the logged-in person.
+function incSelRec(){return gv('inc-rec')||myRecName||((acct&&acct.name)?acct.name.split(' ')[0]:'');}
+// Monthly gross salary configured for a recruiter (0 when not set, or not the viewer's to see).
+function recruiterSalary(name){if(!canSeeSalary(name))return 0;const r=(M.recruiters||[]).find(x=>x.name===name);return r&&r.salary?(parseFloat(r.salary)||0):0;}
 // Fills a salary box from Config, and keeps it in step while the recruiter selection changes —
 // but never overwrites a figure the user typed over it.
 function autoFillSalary(inputId,recName){
@@ -7915,7 +7920,7 @@ function getPeriodDates(periodCode){
     return p ? {from: p.from, to: p.to > td ? td : p.to} : {from: '2000-01-01', to: td};
   } else if(periodCode === 'ramp_period' || periodCode === 'revenue_period'){
     // Auto-derive dates from recruiter DOJ
-    const recSel = gv('inc-rec') || ((acct&&acct.name)?acct.name.split(' ')[0]:'');
+    const recSel = incSelRec();
     const rec = recSel && M.recruiters ? M.recruiters.find(r=>r.name===recSel) : null;
     if(!rec || !rec.doj) return {from: td.slice(0,8)+'01', to: td}; // fallback
     const doj = new Date(rec.doj+'T00:00:00');
@@ -7953,7 +7958,7 @@ function onIncPeriodChange(){
   const needsDates = v === 'custom' || v === 'ramp_period' || v === 'revenue_period';
   if(cr) cr.classList.toggle('hidden', !needsDates);
 
-  const recSel = gv('inc-rec') || ((acct&&acct.name)?acct.name.split(' ')[0]:'');
+  const recSel = incSelRec();
   const rec = recSel && M.recruiters ? M.recruiters.find(r=>r.name===recSel) : null;
 
   if(v === 'ramp_period'){
@@ -8595,7 +8600,7 @@ function _buildSectionBHTML(joined, monthlySalary, from, to, recruiterDoj, banke
 
 async function calcIncentives(){
   const period        = gv('inc-period') || 'month';
-  const recSel        = gv('inc-rec') || ((acct&&acct.name) ? acct.name.split(' ')[0] : '');
+  const recSel        = incSelRec();
   autoFillSalary('inc-my-salary', recSel);
   const monthlySalary = parseFloat(document.getElementById('inc-my-salary')?.value) || 0;
   const {from, to}    = getPeriodDates(period);
@@ -9176,7 +9181,7 @@ function exportMyEarningsPDF(){
   const el = document.getElementById('inc-results');
   if(!el || !el.innerHTML.trim()){toast('warn','No Data','Calculate your earnings first, then print.');return;}
   const period = gv('inc-period') || 'month';
-  const recSel = gv('inc-rec') || ((acct&&acct.name) ? acct.name.split(' ')[0] : '');
+  const recSel = incSelRec();
   const {from, to} = getPeriodDates(period);
   const p = getActivePolicyPeriod();
   incentivePrintWindow(
@@ -10411,7 +10416,7 @@ function effortStatusBadge(status){
 // Only the revenue-phase (month 4+) recruiter has a slab; ramp-up months are activity based.
 function incentiveFootnoteHtml(recName){
   try{
-    if(!recName||(isTeamLead()&&recName!==myRecName))return ''; // a lead is not shown a team member's salary-based figures
+    if(!recName||!canSeeSalary(recName))return ''; // the outlook is worked out from salary
     const p=getActivePolicyPeriod();if(!p)return '';
     const ph=getRecruiterPhase(recName,today());
     if(ph.phase!=='revenue')return '';
