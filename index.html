@@ -190,16 +190,28 @@ display:flex;align-items:flex-start;gap:8px;border:1px solid}
 .alert-err{background:rgba(220,50,50,.1);border-color:rgba(220,50,50,.3);color:#ff6b6b}
 .alert-warn{background:var(--gdim);border-color:rgba(233,152,43,.3);color:var(--gold)}
 .alert-info{background:var(--bdim);border-color:rgba(31,92,147,.3);color:#5b9fd4}
-/* TOAST */
-#toast{position:fixed;bottom:22px;right:22px;z-index:9999;max-width:320px;
-background:rgba(0,0,0,.97);border:1px solid var(--w12);border-radius:var(--r);
-padding:12px 16px;font-size:13px;box-shadow:var(--sh);backdrop-filter:blur(20px);
-transform:translateY(80px);opacity:0;transition:all .3s cubic-bezier(.4,0,.2,1);
-display:flex;align-items:flex-start;gap:9px}
-#toast.show{transform:translateY(0);opacity:1}
-#ti{font-size:16px;flex-shrink:0}
-#tt{font-weight:600;margin-bottom:2px}
-#ts{font-size:11px;color:var(--w60)}
+/* TOAST — 14 Dec 2026 (Anne): messages appear at the top of the page as a stack. Errors and warnings stay until
+   clicked away (so they can be read and recorded); confirmations and info clear themselves after a few seconds. */
+#toastStack{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:9999;width:min(560px,calc(100vw - 24px));
+display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast-item{pointer-events:auto;background:rgba(0,0,0,.97);border:1px solid var(--w12);border-left:3px solid var(--w30);border-radius:var(--r);
+padding:11px 12px 11px 14px;font-size:13px;box-shadow:var(--sh);backdrop-filter:blur(20px);
+transform:translateY(-14px);opacity:0;transition:transform .2s ease,opacity .2s ease;
+display:flex;align-items:flex-start;gap:10px;user-select:text;-webkit-user-select:text}
+.toast-item.show{transform:translateY(0);opacity:1}
+.toast-item.t-err{border-left-color:#ff6b6b}
+.toast-item.t-warn{border-left-color:var(--gold)}
+.toast-item.t-ok{border-left-color:var(--teal)}
+.toast-item .ti{font-size:16px;flex-shrink:0;line-height:1.3}
+.toast-item .tb{flex:1;min-width:0;word-break:break-word}
+.toast-item .tt{font-weight:600;margin-bottom:2px}
+.toast-item .ts{font-size:12px;color:var(--w60);line-height:1.5;white-space:pre-wrap}
+.toast-item .tx{display:flex;gap:4px;flex-shrink:0}
+.toast-item .tx button{background:transparent;border:1px solid var(--w12);color:var(--w60);border-radius:6px;font-size:11px;padding:2px 8px;cursor:pointer;font-family:inherit}
+.toast-item .tx button:hover{color:var(--ow);border-color:var(--w30)}
+.toast-item .tx .tc{font-size:15px;line-height:1;padding:1px 8px}
+#toastClearAll{pointer-events:auto;align-self:flex-end;background:rgba(0,0,0,.97);border:1px solid var(--w12);color:var(--w60);border-radius:6px;font-size:11px;padding:3px 10px;cursor:pointer;font-family:inherit;display:none}
+#toastClearAll:hover{color:var(--ow)}
 /* LOADING */
 #loading{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.88);
 display:none;align-items:center;justify-content:center;backdrop-filter:blur(8px)}
@@ -743,10 +755,7 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
 </div>
 
 <!-- TOAST -->
-<div id="toast">
-  <div id="ti">✅</div>
-  <div><div id="tt"></div><div id="ts"></div></div>
-</div>
+<div id="toastStack"><button type="button" id="toastClearAll" onclick="dismissAllToasts()">Dismiss all</button></div>
 
 <!-- LOGIN SCREEN -->
 <div id="loginScreen">
@@ -1461,6 +1470,17 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
       <div class="field s2"><label>SharePoint / Drive Link <span class="req">*</span></label><input type="text" id="jd-link" placeholder="Paste SharePoint or Drive link here"></div>
       <div class="field"><label>Tags</label><input type="text" id="jd-tags" placeholder="e.g. operations, mid-level, pune"></div>
     </div>
+    <details id="jd-aihelp" style="margin-top:12px;border:1px solid var(--w12);border-radius:var(--rs);padding:8px 12px">
+      <summary style="cursor:pointer;font-size:12px;font-weight:600">✨ AI helper inputs <span style="font-weight:400;color:var(--w60)">— optional: use when the link can't be read, or to add company background the JD doesn't have</span></summary>
+      <div style="display:grid;gap:10px;margin-top:10px">
+        <div class="field" style="margin:0"><label>JD text <span style="font-size:10px;color:var(--w60)">(paste it here if the link can't be read — Word .doc, Google Doc, a link without a file type, a scanned PDF)</span></label><textarea id="jd-srctext" style="min-height:90px" placeholder="Paste the job description text. If filled, it is used instead of the link."></textarea></div>
+        <div class="fg3" style="margin:0">
+          <div class="field s2" style="margin:0"><label>Company website <span style="font-size:10px;color:var(--w60)">(AI reads the company background from it)</span></label><input type="text" id="jd-website" placeholder="e.g. www.company.com"></div>
+        </div>
+        <div class="field" style="margin:0"><label>About the company / extra notes <span style="font-size:10px;color:var(--w60)">(what the JD does not say: what they do, size, culture, why the role is open)</span></label><textarea id="jd-srcnotes" style="min-height:70px" placeholder="Type whatever you know. The AI uses only this, the JD text and the website."></textarea></div>
+        <div style="font-size:10px;color:var(--w60)">Used only when you click AI Generate. Not saved with the JD.</div>
+      </div>
+    </details>
     <div class="sl2" style="margin:14px 0 10px">📋 Interview Guide Content <span style="font-size:10px;color:var(--w60);font-weight:400">(used when recruiter opens Interview Guide for this role)</span></div>
     <div style="display:grid;gap:10px">
       <div class="field" style="margin:0"><label>Pre-Read for Recruiter <span style="font-size:10px;color:var(--w60)">(key context before the call)</span></label><textarea id="jd-preread" style="min-height:70px" placeholder="e.g. This role is a replacement hire. Client is very particular about notice period under 30 days. Profile must have B2B sales experience, not retail."></textarea></div>
@@ -6143,7 +6163,37 @@ function setStat(s){const el=document.getElementById('loginStatus');if(el)el.tex
 function setSP(type,txt){const el=document.getElementById('spPill');const te=document.getElementById('spTxt');if(el)el.className='sp-pill '+type;if(te)te.textContent=txt;}
 function showLoad(msg){document.getElementById('loading').classList.add('show');if(msg){const lt=document.getElementById('ltxt');if(lt)lt.textContent=msg;}}
 function hideLoad(){document.getElementById('loading').classList.remove('show');}
-let _tt;function toast(type,title,sub){const i={ok:'✅',err:'❌',warn:'⚠️',info:'ℹ️'};sv('ti',i[type]||'ℹ️');const tt=document.getElementById('tt');if(tt)tt.textContent=title;const ts=document.getElementById('ts');if(ts)ts.textContent=sub||'';const t=document.getElementById('toast');t.classList.add('show');clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),4500);}
+function dismissToast(el){if(!el||!el.parentNode)return;clearTimeout(el._t);el.classList.remove('show');setTimeout(()=>{if(el.parentNode)el.parentNode.removeChild(el);toastClearAllRefresh();},200);}
+function dismissAllToasts(){const st=document.getElementById('toastStack');if(!st)return;[...st.querySelectorAll('.toast-item')].forEach(dismissToast);}
+function toastClearAllRefresh(){const st=document.getElementById('toastStack'),b=document.getElementById('toastClearAll');if(!st||!b)return;b.style.display=st.querySelectorAll('.toast-item').length>1?'block':'none';}
+// Errors and warnings stay until clicked away; confirmations and info clear after a few seconds. The same message
+// raised again replaces its earlier copy instead of stacking. Copy puts the text on the clipboard for recording.
+function toast(type,title,sub){
+  const st=document.getElementById('toastStack');if(!st)return;
+  const icons={ok:'✅',err:'❌',warn:'⚠️',info:'ℹ️'};
+  const sticky=(type==='err'||type==='warn');
+  const key=type+'|'+title+'|'+(sub||'');
+  [...st.querySelectorAll('.toast-item')].filter(e=>e.dataset.key===key).forEach(e=>{clearTimeout(e._t);if(e.parentNode)e.parentNode.removeChild(e);});
+  const el=document.createElement('div');
+  el.className='toast-item t-'+(icons[type]?type:'info');el.dataset.key=key;el.setAttribute('role',sticky?'alert':'status');
+  const ic=document.createElement('div');ic.className='ti';ic.textContent=icons[type]||'ℹ️';
+  const body=document.createElement('div');body.className='tb';
+  const tt=document.createElement('div');tt.className='tt';tt.textContent=title||'';body.appendChild(tt);
+  if(sub){const ts=document.createElement('div');ts.className='ts';ts.textContent=sub;body.appendChild(ts);}
+  const tx=document.createElement('div');tx.className='tx';
+  if(sticky){const cp=document.createElement('button');cp.type='button';cp.textContent='Copy';cp.title='Copy this message';
+    cp.onclick=()=>{const txt=(title||'')+(sub?' — '+sub:'');const done=()=>{cp.textContent='Copied';setTimeout(()=>{cp.textContent='Copy';},1500);};
+      try{navigator.clipboard.writeText(txt).then(done,()=>{});}catch(e){}};tx.appendChild(cp);}
+  const x=document.createElement('button');x.type='button';x.className='tc';x.textContent='×';x.title='Close';x.setAttribute('aria-label','Close message');x.onclick=()=>dismissToast(el);tx.appendChild(x);
+  el.appendChild(ic);el.appendChild(body);el.appendChild(tx);
+  st.appendChild(el);
+  // keep the stack bounded: drop the oldest self-clearing messages first, then the oldest of all
+  const items=()=>[...st.querySelectorAll('.toast-item')];
+  while(items().length>8){const old=items().find(e=>!/t-(err|warn)/.test(e.className))||items()[0];if(old===el)break;clearTimeout(old._t);old.parentNode.removeChild(old);}
+  requestAnimationFrame(()=>el.classList.add('show'));
+  if(!sticky)el._t=setTimeout(()=>dismissToast(el),5000);
+  toastClearAllRefresh();
+}
 function showAlert(id,type,msg){const el=document.getElementById(id);if(!el)return;if(!type||!msg){el.innerHTML='';return;}el.innerHTML='<div class="alert alert-'+type+'">'+msg+'</div>';setTimeout(()=>{if(el)el.innerHTML=''},6000);}
 function showModal(title,msg,rec,btns,wide){document.getElementById('modal-title').textContent=title;const mp=document.getElementById('modal-msg');if(mp)mp.innerHTML=msg;const mr=document.getElementById('modal-rec');if(mr)mr.innerHTML=rec||'';const mb=document.getElementById('modal-btns');if(mb)mb.innerHTML=btns||'';const mc=document.getElementById('mc');if(mc){mc.classList.toggle('mc-wide',!!wide);mc.classList.remove('mc-xwide');}if(mr)mr.className='mc-rec';document.getElementById('modal').classList.add('show');}
 function closeModal(){document.getElementById('modal').classList.remove('show');}
@@ -11996,7 +12046,8 @@ function loadInvTemplateData(){
 function openAddJD(){
   if(!canEditRepo){toast('warn','Access Denied','Repository editing is restricted to Administrators.');return;}
   const eiEl=document.getElementById('jd-edit-idx');if(eiEl)eiEl.value='-1';
-  ['jd-title','jd-link','jd-tags','jd-exp','jd-preread','jd-rolecontext','jd-matchsummary','jd-shortlist','jd-redflag'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  ['jd-title','jd-link','jd-tags','jd-exp','jd-preread','jd-rolecontext','jd-matchsummary','jd-shortlist','jd-redflag','jd-srctext','jd-website','jd-srcnotes'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  const ahEl=document.getElementById('jd-aihelp');if(ahEl)ahEl.open=false;
   for(let i=1;i<=10;i++){const e=document.getElementById('jd-q'+i);if(e)e.value='';}
   for(let i=1;i<=5;i++){const e=document.getElementById('jd-aq'+i);if(e)e.value='';}
   const wm=document.getElementById('jd-workmodel');if(wm)wm.selectedIndex=0;
@@ -13532,13 +13583,26 @@ async function extractResumeContentFromUrl(resumeUrl){
 // just starting from an already-fetched ArrayBuffer + a URL-derived
 // extension instead of a local File object, since a JD link points at a
 // remote document, not a file picker upload.
+// 14 Dec 2026: a SharePoint "sharing link" for a Word file carries no file extension in its address, so the type is
+// now read from the file's own name through Graph before giving up. Anything still unreadable says so and points to
+// the "AI helper inputs" box, where the JD text can be pasted.
+async function sharedFileName(url){
+  try{
+    await refreshToken();
+    const b64=btoa(url).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-');
+    const r=await fetch(GRAPH+'/shares/u!'+b64+'/driveItem?$select=name',{headers:{Authorization:'Bearer '+tok}});
+    if(!r.ok)return '';
+    return String((await r.json()).name||'');
+  }catch(e){return '';}
+}
 async function extractJDText(jdLink){
   const url=(jdLink||'').trim();
   if(!url)throw new Error('No JD link on file.');
-  const extMatch=url.split('?')[0].match(/\.([a-zA-Z0-9]+)$/);
-  const ext=extMatch?extMatch[1].toLowerCase():'';
+  const extOf=u=>{const m=String(u).split('?')[0].match(/\.([a-zA-Z0-9]+)$/);return m?m[1].toLowerCase():'';};
+  let ext=extOf(url);
+  if(!['pdf','docx','txt'].includes(ext)&&/\.sharepoint\.com\//i.test(url)){const nm=await sharedFileName(url);if(nm)ext=extOf(nm);}
   if(!['pdf','docx','txt'].includes(ext)){
-    throw new Error('link isn\'t a PDF, DOCX or TXT file (found .'+(ext||'unknown')+') — can\'t read this format automatically.');
+    throw new Error('the link is not a PDF, DOCX or TXT file that can be read automatically (found '+(ext?'.'+ext:'no file type')+').');
   }
   const buf=await fetchResumeArrayBuffer(url);
   if(ext==='txt')return new TextDecoder().decode(buf).trim();
@@ -15472,22 +15536,42 @@ function editJDFromAdmin(idx){
 async function aiGenerateJDQuestions() {
   const title=gv('jd-title'); const client=gv('jd-client'); const dept=gv('jd-dept'); const exp=gv('jd-exp'); const wm=gv('jd-workmodel');
   const link=gv('jd-link');
+  const pasted=gv('jd-srctext').trim(), notes=gv('jd-srcnotes').trim();
+  let site=gv('jd-website').trim();
   if(!title){toast('warn','Title Required','Enter JD Title first.');return;}
 
-  let jdText='';
-  if(link){
+  // 14 Dec 2026, Anne: Pre-Read, Role Context and the Match Summary were silently skipped when the JD link could not
+  // be read, and the reason flashed past. They now come from the first source that works: pasted JD text, else the
+  // linked document; the company website and the recruiter's own notes are added when given. Nothing is written from
+  // the role title alone.
+  let jdText='',jdSrc='',readErr='';
+  if(pasted){jdText=pasted;jdSrc='pasted JD text';}
+  else if(link){
     toast('info','AI','Reading JD document...');
     try{
       jdText=await extractJDText(link);
-      if(!jdText)throw new Error('JD document appears to be empty.');
-    }catch(e){
-      toast('warn','Could Not Read JD','Pre-Read/Role Context need the actual JD text — '+e.message+' Generating questions from role details only.');
-    }
-  }else{
-    toast('warn','No JD Link','Add the SharePoint/Drive link first so Pre-Read and Role Context can be generated from the real JD — generating questions from role details only.');
+      if(!jdText)throw new Error('the document has no readable text (it may be a scanned image).');
+      jdSrc='linked JD document';
+    }catch(e){jdText='';readErr=e.message;}
+  }else readErr='there is no JD link, and no JD text was pasted.';
+
+  let siteHost='';
+  if(site){
+    try{const u=new URL(/^https?:\/\//i.test(site)?site:'https://'+site);siteHost=u.hostname;site=u.href;}
+    catch(e){toast('warn','Website Not Used','"'+site+'" is not a valid web address, so the company website was skipped.');site='';}
+  }
+  const hasSource=!!(jdText||notes||site);
+  if(!jdText&&readErr){
+    const ah=document.getElementById('jd-aihelp');if(ah)ah.open=true;
+    toast('warn','JD Could Not Be Read','Reason: '+readErr+(notes||site?' Using the notes/website you added.':' Paste the JD text into "AI helper inputs" below the link and click AI Generate again. Only the interview questions are being generated now.'));
   }
 
   toast('info','AI','Generating interview guide content...');
+  const sources=[
+    jdText?'JOB DESCRIPTION TEXT (source: '+jdSrc+'):\n'+jdText.slice(0,12000):'',
+    notes?'NOTES FROM THE RECRUITER ABOUT THE COMPANY / ROLE:\n'+notes.slice(0,3000):'',
+    site?'COMPANY WEBSITE: '+site+' — read it with the web_fetch tool and use it only for company background.':''
+  ].filter(Boolean).join('\n\n');
   const prompt=`You are an expert HR recruiter. Generate interview guide content for this role.
 
 ROLE: ${title}
@@ -15495,13 +15579,13 @@ CLIENT: ${client||'—'}
 DEPARTMENT: ${dept||'—'}
 EXPERIENCE: ${exp||'—'}
 WORK MODEL: ${wm||'—'}
-${jdText?'FULL JOB DESCRIPTION (from the linked JD document):\n'+jdText.slice(0,12000):'No JD document text is available for this role.'}
+${sources||'No job description text, notes or website were provided for this role.'}
 
 Generate ONLY valid JSON in this exact format, no extra text:
 {
-  "preread": "2-3 sentence brief for the recruiter on the CLIENT and anything specific/notable in the JD (requirements, must-haves, deal-breakers) — empty string if no JD document text was provided above, since it can't be written without one",
-  "roleContext": "2-3 sentence pitch a recruiter can read out to introduce this role to a candidate, based on what the JD actually says — empty string if no JD document text was provided above",
-  "matchSummary": "4-6 sentence detailed summary written ONLY for matching this role against OTHER JDs and candidates later — not to be read aloud, length doesn't matter the way it does for roleContext. Cover: the core day-to-day responsibilities, required skills/experience, and what business/industry function this role actually performs. Write it so a role at a different company with a completely different job title, but the same real function, would clearly match against this description — e.g. a field-sales role should say so explicitly even if its official title is something else entirely. Empty string if no JD document text was provided above",
+  "preread": "2-3 sentence brief for the recruiter on the CLIENT (only what the material above says about them) and anything specific/notable in the JD (requirements, must-haves, deal-breakers) — empty string if no JD text, notes or website were provided above, since it can't be written without one",
+  "roleContext": "2-3 sentence pitch a recruiter can read out to introduce this role to a candidate, based on what the material above actually says — empty string if no JD text, notes or website were provided above",
+  "matchSummary": "4-6 sentence detailed summary written ONLY for matching this role against OTHER JDs and candidates later — not to be read aloud, length doesn't matter the way it does for roleContext. Cover: the core day-to-day responsibilities, required skills/experience, and what business/industry function this role actually performs. Write it so a role at a different company with a completely different job title, but the same real function, would clearly match against this description — e.g. a field-sales role should say so explicitly even if its official title is something else entirely. Empty string if no JD text, notes or website were provided above",
   "coreQuestions": ["Q1","Q2","Q3","Q4","Q5","Q6","Q7","Q8","Q9","Q10"],
   "additionalQuestions": ["AQ1","AQ2","AQ3","AQ4","AQ5"],
   "shortlistIndicators": "bullet list of 4-5 positive signals",
@@ -15509,32 +15593,59 @@ Generate ONLY valid JSON in this exact format, no extra text:
 }
 
 Rules:
-- preread, roleContext, and matchSummary must be based ONLY on the JD document text provided above — never invent facts about the client company that aren't stated there
+- preread, roleContext, and matchSummary must be based ONLY on the material provided above (JD text, recruiter notes, website) — never invent facts about the client company that aren't stated there. If the company's background is not in that material, leave it out rather than guess
 - Mix practical and BEI questions
 - Include tools/systems questions if relevant
 - Include team/client handling if applicable
 - Simple English, under 20 words per question
 - Do not include salary/notice/location (those are in common closing questions)`;
 
+  const call=async(withSite)=>{
+    const messages=[{role:'user',content:prompt}];
+    const body={model:'claude-sonnet-4-6',max_tokens:2500,messages};
+    if(withSite)body.tools=[{type:'web_fetch_20260318',name:'web_fetch',max_uses:2,allowed_domains:[siteHost.replace(/^www\./,''),'www.'+siteHost.replace(/^www\./,'')]}];
+    for(let turn=0;turn<4;turn++){
+      const resp=await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','x-api-key':getAIKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+        body:JSON.stringify(body)
+      });
+      if(!resp.ok){let m='API error '+resp.status;try{const e=await resp.json();if(e.error&&e.error.message)m=e.error.message;}catch(_){}throw new Error(m);}
+      const data=await resp.json();
+      if(data.stop_reason==='pause_turn'){messages.push({role:'assistant',content:data.content});continue;} // the website lookup needs another round
+      return (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+    }
+    throw new Error('the website lookup did not finish.');
+  };
+
   try{
-    const resp=await fetch('https://api.anthropic.com/v1/messages',{
-      method:'POST',
-      headers:{'Content-Type':'application/json','x-api-key':getAIKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-      body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1800,messages:[{role:'user',content:prompt}]})
-    });
-    if(!resp.ok){const e=await resp.json();throw new Error(e.error&&e.error.message?e.error.message:'API error '+resp.status);}
-    const data=await resp.json();
-    const txt=data.content&&data.content[0]&&data.content[0].text?data.content[0].text:'';
-    const clean=txt.replace(/```json|```/g,'').trim();
-    const parsed=JSON.parse(clean);
-    if(parsed.preread){const el=document.getElementById('jd-preread');if(el)el.value=parsed.preread;}
-    if(parsed.roleContext){const el=document.getElementById('jd-rolecontext');if(el)el.value=parsed.roleContext;}
-    if(parsed.matchSummary){const el=document.getElementById('jd-matchsummary');if(el)el.value=parsed.matchSummary;}
+    let txt='',siteFailed='';
+    if(site){
+      try{txt=await call(true);}
+      catch(e){siteFailed=e.message;txt=await call(false);}
+    }else txt=await call(false);
+    const m=txt.replace(/```json|```/g,'').match(/\{[\s\S]*\}/);
+    if(!m)throw new Error('the AI did not return a usable answer. Please click AI Generate again.');
+    const parsed=JSON.parse(m[0]);
+    const filled=[],empty=[];
+    const put=(val,id,label)=>{const el=document.getElementById(id);if(val&&el){el.value=val;filled.push(label);}else empty.push(label);};
+    if(hasSource){ // never written from the role title alone, whatever the AI returns
+      put(parsed.preread,'jd-preread','Pre-Read');
+      put(parsed.roleContext,'jd-rolecontext','Role Context');
+      put(parsed.matchSummary,'jd-matchsummary','Match Summary');
+    }else empty.push('Pre-Read','Role Context','Match Summary');
     if(parsed.coreQuestions){parsed.coreQuestions.slice(0,10).forEach((q,i)=>{const el=document.getElementById('jd-q'+(i+1));if(el)el.value=q;});}
     if(parsed.additionalQuestions){parsed.additionalQuestions.slice(0,5).forEach((q,i)=>{const el=document.getElementById('jd-aq'+(i+1));if(el)el.value=q;});}
     if(parsed.shortlistIndicators){const el=document.getElementById('jd-shortlist');if(el)el.value=parsed.shortlistIndicators;}
     if(parsed.redFlagIndicators){const el=document.getElementById('jd-redflag');if(el)el.value=parsed.redFlagIndicators;}
-    toast('ok','AI Generated',jdText?'Pre-Read, Role Context, Match Summary, and questions generated from the JD. Review and edit before saving.':'Questions generated from role details. Add the JD link and regenerate to get Pre-Read/Role Context/Match Summary too.');
+    if(siteFailed)toast('warn','Website Not Read','The company website could not be read ('+siteFailed+'), so it was left out. Add what you know under "About the company / extra notes" and generate again if you want it included.');
+    if(!hasSource){
+      toast('warn','Only Questions Generated','Pre-Read, Role Context and Match Summary were not written: there is no JD text, notes or website to base them on. Paste the JD text into "AI helper inputs" and click AI Generate again.');
+    }else if(empty.length){
+      toast('warn','Partly Generated',(filled.length?filled.join(', ')+' and the questions were generated. ':'Only the questions were generated. ')+empty.join(', ')+' could not be written from the material given. Add more to "AI helper inputs", or fill them in by hand.');
+    }else{
+      toast('ok','AI Generated','Pre-Read, Role Context, Match Summary and questions generated from the '+[jdText?jdSrc:'',notes?'your notes':'',site&&!siteFailed?'company website':''].filter(Boolean).join(', ')+'. Review and edit before saving.');
+    }
   }catch(e){toast('err','AI','Failed to generate: '+e.message);}
 }
 // 1 Oct 2026 — one-time backfill for JD Repository entries created before
