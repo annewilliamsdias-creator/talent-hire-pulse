@@ -1882,6 +1882,7 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
 <div class="atab" id="at-users" onclick="switchATab('users')">👥 Users</div>
 <div class="atab" id="at-commonrepo" onclick="switchATab('commonrepo')">📋 Interview Repository</div><div class="atab" id="at-repository" onclick="switchATab('repository')">📤 Repository Migration</div>
 <div class="atab" id="at-remap" onclick="switchATab('remap')">🔀 Remap Requests <span id="remap-pending-badge" style="display:none;background:#e9982b;color:#0e0f17;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;margin-left:4px"></span></div>
+<div class="atab" id="at-missing" onclick="switchATab('missing')">🔎 Not Added</div>
 </div>
 <!-- BILLING CONFIG -->
 <!-- 12 Oct 2026, Anne: the standard fee template and the client-specific overrides were one long card under one Save button, with the override form split in two and its Add button above the experience-band fields, and Add Override never saved by itself — so template and override data got mixed up and overrides could be lost. Now two separate cards; each override saves on its own and confirms only once SharePoint has it. Recruiter Share % removed: nothing in THP uses it (incentive comes from revenue vs salary slabs). -->
@@ -2116,6 +2117,14 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
      to Admin). Approve creates the candidate through the same
      createCandidateFromForm() core a normal Add uses, stamped with Previous
      Candidate code; Reject discards it, nothing added. -->
+<div id="ap-missing" class="hidden"><div class="card">
+<div class="card-hdr">
+  <div class="card-title"><span class="ac">🔎</span> Marked Done, But Not in THP</div>
+  <button class="btn btn-ghost btn-sm" onclick="loadMissingCheck()">🔄 Check Again</button>
+</div>
+<div style="margin-bottom:12px;padding:9px 12px;background:var(--tdim);border:1px solid rgba(52,186,198,.15);border-radius:var(--rs);font-size:11px;color:var(--w60)">Screened resumes marked <strong>Pushed to THP</strong> and Talent Pool entries marked <strong>Promoted</strong> where no candidate has the same phone or email. Nothing changes until you choose an action on a row.</div>
+<div id="missing-list"></div>
+</div></div>
 <div id="ap-remap" class="hidden"><div class="card">
 <div class="card-hdr">
   <div class="card-title"><span class="ac">🔀</span> Remap Requests</div>
@@ -3436,7 +3445,7 @@ function teamMemberNames(){if(!isTeamLead()||!curUser)return [];const me=String(
 function teamNames(){return myRecName?[myRecName,...teamMemberNames()]:teamMemberNames();}
 function leadOutsideTeam(recName){return isTeamLead()&&!teamNames().includes(recName||'');}
 function leadReadOnly(r){return isTeamLead()&&!!r&&teamMemberNames().includes(r[C.recruiter]);}
-function applyAdminScope(){const lead=isTeamLead();['backup','changelog','config','vacancies','billing','dashconfig','users','commonrepo','repository','remap'].forEach(t=>{const at=document.getElementById('at-'+t);if(at)at.style.display=(lead&&!LEAD_ADMIN_TABS.includes(t))?'none':'';});const st=document.querySelector('#p-adm .sg3');if(st)st.style.display=lead?'none':'';const lbl=document.querySelector('#navAdm .nav-label');if(lbl)lbl.textContent=lead?'Manage':'Admin';const na=document.getElementById('navAdm');if(na)na.title=lead?'Manage vacancies':'Admin';}
+function applyAdminScope(){const lead=isTeamLead();['backup','changelog','config','vacancies','billing','dashconfig','users','commonrepo','repository','remap','missing'].forEach(t=>{const at=document.getElementById('at-'+t);if(at)at.style.display=(lead&&!LEAD_ADMIN_TABS.includes(t))?'none':'';});const st=document.querySelector('#p-adm .sg3');if(st)st.style.display=lead?'none':'';const lbl=document.querySelector('#navAdm .nav-label');if(lbl)lbl.textContent=lead?'Manage':'Admin';const na=document.getElementById('navAdm');if(na)na.title=lead?'Manage vacancies':'Admin';}
 function loadUsersCfg(){if(!WB||!WB.Sheets['Config'])return;try{const ws=WB.Sheets['Config'];const all=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});let ui=-1;for(let i=0;i<all.length;i++){if(String(all[i][0]).trim().toLowerCase()==='users'){ui=i+1;break;}}appUsers=[];if(ui>0){for(let i=ui;i<all.length;i++){const r=all[i];if(!r[0]&&!r[1])break;if(r[1])appUsers.push({name:String(r[0]||'').trim(),email:String(r[1]||'').trim().toLowerCase(),type:String(r[2]||'internal').trim(),role:String(r[3]||'Recruiter').trim(),client:String(r[4]||'').trim(),active:String(r[5]||'Y').trim().toUpperCase()==='Y',reportsTo:String(r[6]||'').trim().toLowerCase()});}}}catch(e){console.warn('users',e);}
 // Also load masters
 loadMastersCfg();}
@@ -5637,7 +5646,7 @@ if(_bulkFailed.length){
 // ══════════════════════════════════════════════════════
 let admInited=false;
 function initAdmin(){if(!admInited){admInited=true;switchATab(isTeamLead()?'vacancies':'backup');}}
-function switchATab(tab){if(isTeamLead()&&!LEAD_ADMIN_TABS.includes(tab))tab='vacancies';['backup','changelog','config','vacancies','billing','dashconfig','users','commonrepo','repository','remap'].forEach(t=>{const el=document.getElementById('ap-'+t);const at=document.getElementById('at-'+t);if(el)el.classList.toggle('hidden',t!==tab);if(at){at.classList.toggle('on',t===tab);}});if(tab==='backup')loadBKList();if(tab==='changelog')loadCL();if(tab==='config'){loadCfg();initMastersGrid();initAIKeyUI();initNotifyKeyUI();}if(tab==='vacancies'){renderAVacs();fillDrops();}if(tab==='billing'){loadBillingConfigUI();}if(tab==='users'){loadUsersCfg();renderUsers();}if(tab==='commonrepo'){renderCommonRepoAdmin();}if(tab==='repository'){console.log('Repository migration tab active');}if(tab==='remap'){loadRemapRequests();}}
+function switchATab(tab){if(isTeamLead()&&!LEAD_ADMIN_TABS.includes(tab))tab='vacancies';['backup','changelog','config','vacancies','billing','dashconfig','users','commonrepo','repository','remap','missing'].forEach(t=>{const el=document.getElementById('ap-'+t);const at=document.getElementById('at-'+t);if(el)el.classList.toggle('hidden',t!==tab);if(at){at.classList.toggle('on',t===tab);}});if(tab==='backup')loadBKList();if(tab==='changelog')loadCL();if(tab==='config'){loadCfg();initMastersGrid();initAIKeyUI();initNotifyKeyUI();}if(tab==='vacancies'){renderAVacs();fillDrops();}if(tab==='billing'){loadBillingConfigUI();}if(tab==='users'){loadUsersCfg();renderUsers();}if(tab==='commonrepo'){renderCommonRepoAdmin();}if(tab==='repository'){console.log('Repository migration tab active');}if(tab==='remap'){loadRemapRequests();}if(tab==='missing'){loadMissingCheck();}}
 // BACKUP
 async function doBackup(){showLoad('Creating backup...');try{
   const ts=new Date().toISOString().replace(/[:.]/g,'-').slice(0,19);
@@ -14585,6 +14594,68 @@ async function viewScreenedModal(ref){
 // Status() used to silently fail (double-wrapped body) so no row ever got it.
 // Resumes screened and NOT pushed have no stored score anywhere — they stay
 // blank. Flat-map PATCH, failures counted and shown (architecture Rule 12).
+// ── Admin check: rows marked done with no candidate behind them (17 Dec 2026, Anne) ──
+// Before the "ID first" rule, a screened resume or pool entry was marked done on click, even if the candidate
+// was never saved. Read-only until an Admin picks an action on a row.
+let _missing=[],_missingNote='';
+function _thpMatch(phone,email,name){
+  const d=v=>String(v||'').replace(/\D/g,'').slice(-10),t=v=>String(v||'').trim().toLowerCase();
+  const p=d(phone),e=t(email),n=roleKey(name);
+  const hit=MD.some(r=>(p.length===10&&(d(r[C.contact])===p||d(r[C.altContact])===p))||(e.includes('@')&&(t(r[C.email])===e||t(r[C.altEmail])===e)));
+  return{hit,byName:hit||!n?null:MD.find(r=>roleKey(r[C.name])===n)||null};
+}
+async function loadMissingCheck(){
+  const el=document.getElementById('missing-list');if(!el)return;
+  if(!prioIsAdmin()){el.innerHTML='';toast('warn','Access Denied','This check is restricted to Administrators.');return;}
+  const msg=(t,c)=>{el.innerHTML='<div style="text-align:center;padding:24px;color:'+(c||'var(--w60)')+'">'+t+'</div>';};
+  // with no candidates loaded every row would look missing
+  if(!MD.length){msg('Candidate records have not loaded yet. Try Check Again in a moment.');return;}
+  msg('Checking the screening and talent pool lists…');
+  let scr,pool;
+  try{await refreshToken();scr=await loadScreenedPoolFromList();pool=await loadPoolFromList();}
+  catch(e){msg('The check could not run: '+escHtml(e.message),'#ff6b6b');return;}
+  const out=[];let checkedS=0,checkedP=0;
+  scr.filter(r=>r.status==='Pushed to THP').forEach(r=>{
+    checkedS++;
+    const m=_thpMatch(r.phone,r.email,r.name);if(m.hit)return;
+    out.push({kind:'screened',id:r._spItemId,name:r.name||r.ref,phone:r.phone,email:r.email,when:r.screenedOn,byName:m.byName,
+      about:'Screened for '+vacWithRole(r.vacCode)+' by '+(r.recruiter||'—')+(r.score!=null?' · '+r.score+'/10':'')});
+  });
+  pool.filter(p=>p.status==='Promoted').forEach(p=>{
+    checkedP++;
+    const m=_thpMatch(p.mobile,p.email,p.name);if(m.hit)return;
+    out.push({kind:'pool',id:p._spItemId,name:p.name||p.code,phone:p.mobile,email:p.email,when:(p.submittedOn||'').slice(0,10),byName:m.byName,
+      about:'Talent Pool '+(p.code||'')+(p.desiredRole?' · wants '+p.desiredRole:'')});
+  });
+  _missing=out.sort((a,b)=>String(b.when||'').localeCompare(String(a.when||'')));
+  _missingNote='Checked '+checkedS+' pushed resume(s) and '+checkedP+' promoted pool entr'+(checkedP===1?'y':'ies')+'.';
+  renderMissingCheck();
+}
+function renderMissingCheck(){
+  const el=document.getElementById('missing-list');if(!el)return;
+  const head='<div style="font-size:12px;color:var(--w60);margin-bottom:8px">'+_missingNote+' <strong>'+_missing.length+'</strong> with no candidate in THP.</div>';
+  if(!_missing.length){el.innerHTML=head;return;}
+  el.innerHTML=head+'<div class="tw"><table style="width:100%;font-size:12px"><thead><tr><th>Name</th><th>Contact</th><th>From</th><th>Date</th><th></th></tr></thead><tbody>'+
+    _missing.map((x,i)=>'<tr><td><strong>'+escHtml(x.name)+'</strong>'+
+      (x.byName?'<div style="font-size:10px;color:var(--gold)">Same name in THP: '+escHtml(x.byName[C.code])+' (different contact) — check before recovering</div>':'')+
+      (!x.phone&&!x.email?'<div style="font-size:10px;color:var(--gold)">No phone or email on the row, so it cannot be matched</div>':'')+'</td>'+
+      '<td class="m">'+escHtml(x.phone||'—')+'<br>'+escHtml(x.email||'')+'</td><td class="m">'+escHtml(x.about)+'</td><td class="m">'+(x.when?fmtD(x.when):'—')+'</td>'+
+      '<td><div class="flex gap8"><button class="btn btn-t btn-sm" onclick="missingAct('+i+',true)">'+(x.kind==='screened'?'→ Move to Waiting':'↩ Back to Pool')+'</button>'+
+      '<button class="btn btn-ghost btn-sm" onclick="missingAct('+i+',false)">Not needed</button></div></td></tr>').join('')+'</tbody></table></div>';
+}
+async function missingAct(i,recover){
+  const x=_missing[i];if(!x||x.busy)return;
+  if(!recover&&!confirm('Close '+x.name+' as not needed? It will be marked '+(x.kind==='screened'?'Dropped in the screening list':'Dismissed in the Talent Pool')+'.'))return;
+  x.busy=true;
+  const status=x.kind==='screened'?(recover?'Initiated':'Dropped'):(recover?'New':'Dismissed');
+  try{
+    if(x.kind==='screened'){if(!(await updateResumeScreenedStatus(x.id,status)))throw new Error('the screening list did not accept the change');}
+    else{await patchPoolEntry(x.id,{[SPLIST_POOL_FIELD_MAP.status]:status});const p=POOL_ENTRIES.find(e=>e._spItemId===x.id);if(p)p.status=status;}
+  }catch(e){x.busy=false;toast('err','Not Changed',x.name+': '+e.message);return;}
+  const at=_missing.indexOf(x);if(at>=0)_missing.splice(at,1);
+  renderMissingCheck();
+  if(recover)toast('ok',x.name,x.kind==='screened'?'Now under Resume Screening → Waiting to be added. Use "Complete adding" to create the candidate.':'Back in the Talent Pool. Use Promote to create the candidate.');
+}
 async function backfillScreenedData(){
   if(!prioIsAdmin()){toast('warn','Access Denied','Backfill is restricted to Administrators.');return;}
   showLoad('Reading screening list...');
