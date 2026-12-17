@@ -898,9 +898,10 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
     <select id="hf-rec" onchange="loadDash()" style="flex:1;min-width:130px;max-width:180px;font-size:11px"><option value="">All Recruiters</option></select>
     <select id="hf-cli" onchange="loadDash()" style="flex:1;min-width:130px;max-width:180px;font-size:11px"><option value="">All Clients</option></select>
     <select id="hf-vac" onchange="loadDash()" style="flex:1;min-width:150px;max-width:220px;font-size:11px"><option value="">All Vacancies</option></select>
+    <select id="hf-role" onchange="loadDash()" style="flex:1;min-width:130px;max-width:200px;font-size:11px"><option value="">All Roles</option></select>
     <input type="date" id="hf-from" onchange="loadDash()" style="flex:1;min-width:120px;max-width:150px;font-size:11px" title="Follow-up from">
     <input type="date" id="hf-to" onchange="loadDash()" style="flex:1;min-width:120px;max-width:150px;font-size:11px" title="Follow-up to">
-    <button class="btn btn-ghost btn-sm" onclick="document.getElementById('hf-rec').value='';document.getElementById('hf-cli').value='';document.getElementById('hf-vac').value='';document.getElementById('hf-from').value='';document.getElementById('hf-to').value='';loadDash()">✕ Clear</button>
+    <button class="btn btn-ghost btn-sm" onclick="document.getElementById('hf-rec').value='';document.getElementById('hf-cli').value='';document.getElementById('hf-vac').value='';document.getElementById('hf-role').value='';document.getElementById('hf-from').value='';document.getElementById('hf-to').value='';loadDash()">✕ Clear</button>
     <button class="btn btn-ghost btn-sm" onclick="loadDash()">↺ Refresh</button>
   </div>
 </div>
@@ -1029,6 +1030,10 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
 <!-- RESUME FITMENT SCREENING -->
 <div class="panel" id="p-screen">
 <div id="scrAlert" class="mb0"></div>
+<div class="card hidden" id="scrPendingCard">
+<div class="card-hdr"><div class="card-title"><span class="ac">⏳</span> Waiting to be added</div><span id="scrPendingCount" style="font-size:12px;color:var(--w60)"></span></div>
+<div id="scrPendingList"></div>
+</div>
 <div class="card">
 <div class="card-hdr" style="cursor:pointer" onclick="screenSetupToggle()"><div class="card-title"><span class="ac">🔎</span> Resume Fitment Screening</div><span id="scrSetupChev" style="color:var(--teal);font-size:12px">▾ Hide setup</span></div>
 <div id="scrSetupBody">
@@ -1111,6 +1116,12 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
       <label style="color:var(--w60)">Client</label>
       <select id="df-client" onchange="renderDash()">
         <option value="">All Clients</option>
+      </select>
+    </div>
+    <div class="field" style="margin:0">
+      <label style="color:var(--w60)">Role</label>
+      <select id="df-role" onchange="renderDash()">
+        <option value="">All Roles</option>
       </select>
     </div>
     <div class="field" style="margin:0">
@@ -1383,6 +1394,7 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
 <input type="text" id="rSrch" placeholder="Name, code, role, client..." style="width:180px" oninput="renderRec(true)">
 <select id="rStat" onchange="renderRec(true)" style="width:145px"><option value="">All Statuses</option><option>WIP</option><option>Consultant Interview in Progress</option><option>Shortlisted for Client I/W</option><option>Client I/W in Progress</option><option>Selected</option><option>Offered</option><option>Joining in Progress</option><option>Joined</option><option>Rejected by Consultant</option><option>Rejected by Client</option><option>On Hold</option><option>Dropped</option><option>Not Contactable</option><option>Not Interested</option></select>
 <select id="rCli" onchange="renderRec(true)" style="width:120px"><option value="">All Clients</option></select>
+<select id="rRole" onchange="renderRec(true)" style="width:150px"><option value="">All Roles</option></select>
 <select id="rRec" onchange="renderRec(true)" style="width:120px"><option value="">All Recruiters</option></select>
 <button class="btn btn-ghost btn-sm" id="refreshRecBtn" onclick="refreshAllRecords()" title="Reload latest data">⟳ Refresh</button>
 <button class="btn btn-ghost btn-sm" onclick="dlAllRecords()">⬇ Download</button>
@@ -1410,11 +1422,12 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
 <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
   <select id="vf-rec" onchange="renderVac()" style="flex:1;min-width:120px;max-width:160px;font-size:11px"><option value="">All Recruiters</option></select>
   <select id="vf-cli" onchange="renderVac()" style="flex:1;min-width:120px;max-width:160px;font-size:11px"><option value="">All Clients</option></select>
+  <select id="vf-role" onchange="renderVac()" style="flex:1;min-width:130px;max-width:200px;font-size:11px"><option value="">All Roles</option></select>
   <select id="vf-dept" onchange="renderVac()" style="flex:1;min-width:120px;max-width:160px;font-size:11px"><option value="">All Departments</option></select>
   <select id="vf-loc" onchange="renderVac()" style="flex:1;min-width:120px;max-width:160px;font-size:11px"><option value="">All Locations</option></select>
   <select id="vf-tat" onchange="renderVac()" style="flex:1;min-width:120px;max-width:160px;font-size:11px"><option value="">All TAT</option><option value="green">On Track</option><option value="amber">At Risk</option><option value="red">Overdue</option></select>
   <select id="vf-stat" onchange="renderVac()" style="flex:1;min-width:120px;max-width:160px;font-size:11px"><option value="">All Statuses</option><option>Open</option><option>On Hold</option><option>Shortlisted</option><option>Selected</option><option>Offered</option><option>Closed</option><option>Cancelled</option></select>
-  <button class="btn btn-ghost btn-sm" onclick="['vf-rec','vf-cli','vf-dept','vf-loc','vf-tat','vf-stat'].forEach(function(id){var e=document.getElementById(id);if(e)e.selectedIndex=0;});renderVac()">✕ Clear</button>
+  <button class="btn btn-ghost btn-sm" onclick="['vf-rec','vf-cli','vf-role','vf-dept','vf-loc','vf-tat','vf-stat'].forEach(function(id){var e=document.getElementById(id);if(e)e.selectedIndex=0;});renderVac()">✕ Clear</button>
 </div>
 <div class="tw"><table id="vacTable"><thead><tr><th onclick="sortVac(0)">Code</th><th onclick="sortVac(1)">Client</th><th onclick="sortVac(2)">Role</th><th onclick="sortVac(3)">Dept</th><th onclick="sortVac(4)">Location</th><th onclick="sortVac(5)">Budget</th><th onclick="sortVac(6)">Recruiter</th><th onclick="sortVac(7)">Priority</th><th onclick="sortVac(8)">TAT</th><th onclick="sortVac(9)">Status</th><th>View</th><th>Matches</th></tr></thead><tbody id="vBody"></tbody></table></div>
 </div>
@@ -1426,6 +1439,7 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
 <div class="card-hdr">
   <div class="card-title"><span class="ac">🌊</span> Talent Pool</div>
   <div class="flex gap8">
+    <select id="pool-role" onchange="renderTalentPool()" style="font-size:11px;width:170px"><option value="">All Roles</option></select>
     <input type="text" id="pool-filter" placeholder="Search name, company, role, summary…" style="font-size:11px;padding:5px 8px;width:220px" oninput="renderTalentPool()">
     <button class="btn btn-ghost btn-sm" onclick="loadTalentPool()">🔄 Refresh</button>
   </div>
@@ -3527,6 +3541,10 @@ function toggleMobNav(){const sb=document.querySelector('.sidebar');const ov=doc
 function closeMobNav(){const sb=document.querySelector('.sidebar');const ov=document.getElementById('mob-overlay');if(sb)sb.classList.remove('mob-open');if(ov)ov.classList.remove('visible');}
 function goPanel(name){
   closeMobNav();
+  if(_screenPending&&name!=='new'){const pn=document.getElementById('p-new');
+    if(pn&&pn.classList.contains('active'))toast('warn','Not Added Yet',(_screenPending.name||'This candidate')+' is not in THP yet. Go back to New Candidate and click Add Candidate, or use "Complete adding" later under Resume Screening → Waiting to be added.');}
+  if(_poolPending&&name!=='new'){const pn=document.getElementById('p-new');
+    if(pn&&pn.classList.contains('active'))toast('warn','Not Added Yet',(_poolPending.name||'This candidate')+' is not in THP yet. Go back to New Candidate and click Add Candidate. The entry stays in the Talent Pool until then.');}
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   const p=document.getElementById('p-'+name);
@@ -3555,7 +3573,7 @@ function goPanel(name){
     renderPolicyBadge();calcIncentives();
   }
   if(name==='invoice'){renderInvoices();updateInvStats();}
-  if(name==='screen'){fillScreenVacDrop();}
+  if(name==='screen'){fillScreenVacDrop();loadScreenPending();}
   if(name==='pool'){loadTalentPool();}
 }
 
@@ -3569,9 +3587,10 @@ if(myRecName){const hfEl=document.getElementById('hf-rec');if(hfEl){hfEl.value=m
 const hfRec=myRecName||(document.getElementById('hf-rec')&&document.getElementById('hf-rec').value)||'';
 const hfCli=(document.getElementById('hf-cli')&&document.getElementById('hf-cli').value)||'';
 const hfVac=(document.getElementById('hf-vac')&&document.getElementById('hf-vac').value)||'';
+const hfRole=gv('hf-role');
 const hfFrom=(document.getElementById('hf-from')&&document.getElementById('hf-from').value)||'';
 const hfTo=(document.getElementById('hf-to')&&document.getElementById('hf-to').value)||'';
-const hfMD=MD.filter(r=>(!hfRec||r[C.recruiter]===hfRec)&&(!hfCli||r[C.client]===hfCli)&&(!hfVac||r[C.vacCode]===hfVac)&&(!hfFrom||!r[C.followupDate]||r[C.followupDate]>=hfFrom)&&(!hfTo||!r[C.followupDate]||r[C.followupDate]<=hfTo));
+const hfMD=MD.filter(r=>(!hfRec||r[C.recruiter]===hfRec)&&(!hfCli||r[C.client]===hfCli)&&(!hfVac||r[C.vacCode]===hfVac)&&(!hfRole||roleKey(r[C.position])===hfRole)&&(!hfFrom||!r[C.followupDate]||r[C.followupDate]>=hfFrom)&&(!hfTo||!r[C.followupDate]||r[C.followupDate]<=hfTo));
 const td=today(),tm=td.slice(0,7),in3=addDays(td,3);
 // Action queue — accordion view. Computed before the KPI row/badge now
 // (21 Sep 2026) so the Home icon's badge can share this exact set instead
@@ -3954,7 +3973,7 @@ function onPosSel(){
     }
   }
 }
-function clearNew(){_screenPush=null;['nSD','nScD','nSrcD','nMob','nAlt','nEm','nLocD','nPLoc','nExp','nReas','nCo','nDe','nSPM','nSPA','nSBr','nESPM','nESBr','nSInc','nPosC','nVacC','nRem','nFU','nFUN','nNm'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});['nRec','nSrc','nLoc','nNot','nCli','nDept','nPos','nStat'].forEach(id=>{const el=document.getElementById(id);if(el)el.selectedIndex=0;});const fr=document.getElementById('nFr');if(fr){fr.checked=false;onFr(false);}document.getElementById('nSD').value=today();document.getElementById('nCodeBox').classList.add('hidden');showAlert('na','','');const rs=document.getElementById('nRec');if(rs){if(myRecName){for(const o of rs.options){if(o.value===myRecName){rs.value=o.value;break;}}rs.disabled=!!myRecName;}else{const rn=acct&&acct.name?acct.name.split(' ')[0]:'';for(const o of rs.options){if(o.value.toLowerCase()===rn.toLowerCase()){rs.value=o.value;break;}}rs.disabled=false;}}}
+function clearNew(){_screenPush=null;_screenPending=null;_poolPending=null;['nSD','nScD','nSrcD','nMob','nAlt','nEm','nLocD','nPLoc','nExp','nReas','nCo','nDe','nSPM','nSPA','nSBr','nESPM','nESBr','nSInc','nPosC','nVacC','nRem','nFU','nFUN','nNm'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});['nRec','nSrc','nLoc','nNot','nCli','nDept','nPos','nStat'].forEach(id=>{const el=document.getElementById(id);if(el)el.selectedIndex=0;});const fr=document.getElementById('nFr');if(fr){fr.checked=false;onFr(false);}document.getElementById('nSD').value=today();document.getElementById('nCodeBox').classList.add('hidden');showAlert('na','','');const rs=document.getElementById('nRec');if(rs){if(myRecName){for(const o of rs.options){if(o.value===myRecName){rs.value=o.value;break;}}rs.disabled=!!myRecName;}else{const rn=acct&&acct.name?acct.name.split(' ')[0]:'';for(const o of rs.options){if(o.value.toLowerCase()===rn.toLowerCase()){rs.value=o.value;break;}}rs.disabled=false;}}}
 // Shared candidate-creation core (4 Sep 2026) — factored out of submitNew()'s
 // old inline doAdd so the Admin "Approve" action on a Remap Request
 // (approveRemapRequest(), below) persists a candidate through the exact same
@@ -3998,9 +4017,13 @@ nr[C.sNo]=MD.length+1;
 // fitment score from a Push to THP action in the Resume Screening panel —
 // see screenPushToTHP(). Untouched for any candidate added the normal way.
 if(fv.screenPush){
-  nr[C.resumeLink]=fv.screenPush.resumeLink;
-  nr[C.resumeFitmentData]=JSON.stringify({score:fv.screenPush.score,recommendations:fv.screenPush.recommendations,computedAt:new Date().toISOString()});
+  const sp=fv.screenPush;
+  if(sp.resumeLink)nr[C.resumeLink]=sp.resumeLink;
+  // a score belongs to the vacancy it was screened for — never carried onto a different one
+  if((sp.score!=null||sp.recommendations)&&(!sp.vacCode||!fv.vacC||sp.vacCode===fv.vacC))
+    nr[C.resumeFitmentData]=JSON.stringify({score:sp.score,recommendations:sp.recommendations,computedAt:new Date().toISOString()});
 }
+if(fv.resumeLink)nr[C.resumeLink]=fv.resumeLink;
 if(fv.prevCode)nr[C.prevCode]=fv.prevCode;
 MD.push(nr);
 const _clEN=writeCL('New Entry',code,'All','','',fv.nm);
@@ -4026,6 +4049,9 @@ try{
   const idx=MD.indexOf(nr);if(idx>=0)MD.splice(idx,1);
   return{ok:false,error:e.message};
 }
+// the candidate ID now exists in the List — only now is the screening row "Pushed to THP"
+if(fv.screenRow||fv.screenPush)await _screenedSaved(fv.screenRow,fv.screenPush&&fv.screenPush.resumeLink,code);
+if(fv.poolRow)await _poolSaved(fv.poolRow,code);
 const _clNewRows=[_clEN,_clRecAttr].filter(Boolean);
 if(_clNewRows.length)await xlAppendRows('Change Log',_clNewRows);
 // CR-DUP-002: verify no collision occurred despite the live check above —
@@ -4057,11 +4083,14 @@ if(!fr&&expVal>0){if(!gv('nCo')||!gv('nDe')){showAlert('na','err','Company and D
 // Snapshot of the form in createCandidateFromForm's shape — reused as-is for
 // a genuine Add below, and (with prevCode blank) for a Raise Request to
 // Admin capture so nothing typed is lost if dupChk finds a match.
+const scr=_screenPending&&_samePerson(_screenPending,nm,mob,em)?_screenPending:null;
+const otherScr=!!_screenPending&&!scr;
+const pool=_poolPending&&_samePerson(_poolPending,nm,mob,em)?_poolPending:null;
 const captureFv=(prevCode)=>({nm,mob,em,sd,rec,cli,dept,src,loc,pos,fu,stat,fr,
   scd:gv('nScD'),srcd:gv('nSrcD'),locd:gv('nLocD'),ploc:gv('nPLoc'),alt:gv('nAlt'),
   exp:gv('nExp'),notice:gv('nNot'),co:gv('nCo'),de:gv('nDe'),reason:gv('nReas'),
   spa:gv('nSPA'),espa:gv('nESPM'),vacC:gv('nVacC'),fun:gv('nFUN'),rem:gv('nRem'),
-  screenPush:_screenPush||null,prevCode:prevCode||''});
+  screenPush:otherScr?null:_screenPush||null,screenRow:scr?scr.id:'',poolRow:pool?pool.id:'',resumeLink:pool?pool.resumeLink:'',prevCode:prevCode||''});
 const doAdd=async(prevCode,afterCreate)=>{
 showLoad('Adding candidate...');
 const res=await createCandidateFromForm(captureFv(prevCode));
@@ -4099,9 +4128,10 @@ if(dups.length){
     if(!vc){toast('warn','Select a Vacancy','Choose the Vacancy Code on the form first — the record is reopened against that vacancy.');return;}
     closeModal();
     showLoad('Reopening record...');
+    const screenRow=scr?scr.id:'',poolRow=pool?pool.id:'';
     const res=await tagCandidateToVacancy(r[C.code],vc,{reason:'Re-application',quiet:true});
     hideLoad();
-    if(res&&res.ok){showAlert('na','ok','♻ '+r[C.name]+' reopened on the same record <strong>'+r[C.code]+'</strong> for '+vc+' (Reassigned). Earlier engagement saved to its history.');setTimeout(()=>clearNew(true),100);}
+    if(res&&res.ok){if(screenRow)await _screenedSaved(screenRow,'',r[C.code]);if(poolRow)await _poolSaved(poolRow,r[C.code]);showAlert('na','ok','♻ '+r[C.name]+' reopened on the same record <strong>'+r[C.code]+'</strong> for '+vc+' (Reassigned). Earlier engagement saved to its history.');setTimeout(()=>clearNew(true),100);}
   };
   // Not the same person (shared phone/email): added as an unlinked new record, with a note and an audit row.
   window._differentPerson=()=>{
@@ -4894,13 +4924,14 @@ if(resetPage)recPage=0;
 const srch=(gv('rSrch')||'').toLowerCase(),sf=gv('rStat'),cf=gv('rCli'),rf=gv('rRec');
 const scope=gv('rScope')||'all';
 refreshAllFilters();
+const rl=gv('rRole');
 if(isTeamLead()){const rEl=document.getElementById('rRec');if(rEl){rEl.style.display='';buildDrop('rRec',teamNames(),'Me and my team');}}
 else if(myRecName){const rEl=document.getElementById('rRec');if(rEl)rEl.style.display='none';}
 const filtered=MD.filter(r=>{
   const ms=!srch||(r[C.name]||'').toLowerCase().includes(srch)||(r[C.code]||'').toLowerCase().includes(srch)||(r[C.position]||'').toLowerCase().includes(srch)||(r[C.client]||'').toLowerCase().includes(srch)||(r[C.recruiter]||'').toLowerCase().includes(srch)||(r[C.vacCode]||'').toLowerCase().includes(srch); // Bug K fix: vacancy code search
   const scopeOk=scope==='all'||!TERMINAL.has(r[C.status]);
   const recOk=isTeamLead()?teamNames().includes(r[C.recruiter])&&(!rf||r[C.recruiter]===rf):myRecName?r[C.recruiter]===myRecName:(!rf||r[C.recruiter]===rf);
-  return ms&&scopeOk&&(!sf||r[C.status]===sf)&&(!cf||r[C.client]===cf)&&recOk;
+  return ms&&scopeOk&&(!sf||r[C.status]===sf)&&(!cf||r[C.client]===cf)&&(!rl||roleKey(r[C.position])===rl)&&recOk;
 });
 const totalPages=Math.max(1,Math.ceil(filtered.length/REC_PAGE_SIZE));
 if(recPage>=totalPages)recPage=totalPages-1;
@@ -5052,11 +5083,11 @@ function viewCandModal(code){
   renderWAHistory(code,'vcWAHist');renderEngagementHistory(code,'vcEngHist');
 }
 function dlAllRecords(){
-  const srch=(gv('rSrch')||'').toLowerCase(),sf=gv('rStat'),cf=gv('rCli'),rf=gv('rRec'),scope=gv('rScope')||'all';
+  const srch=(gv('rSrch')||'').toLowerCase(),sf=gv('rStat'),cf=gv('rCli'),rf=gv('rRec'),scope=gv('rScope')||'all',rl=gv('rRole');
   const data=MD.filter(r=>{
     const ms=!srch||(r[C.name]||'').toLowerCase().includes(srch)||(r[C.code]||'').toLowerCase().includes(srch);
     const scopeOk=scope==='all'||!TERMINAL.has(r[C.status]);
-    return ms&&scopeOk&&(!sf||r[C.status]===sf)&&(!cf||r[C.client]===cf)&&(!rf||r[C.recruiter]===rf)&&!leadOutsideTeam(r[C.recruiter]);
+    return ms&&scopeOk&&(!sf||r[C.status]===sf)&&(!cf||r[C.client]===cf)&&(!rl||roleKey(r[C.position])===rl)&&(!rf||r[C.recruiter]===rf)&&!leadOutsideTeam(r[C.recruiter]);
   });
   const cols=[C.code,C.name,C.contact,C.email,C.client,C.position,C.dept,C.status,C.recruiter,C.sourcingDate,C.followupDate,C.company,C.salaryPA,C.expectedSalary,C.offeredSalary,C.doj,C.remark];
   const labels=['Code','Name','Contact','Email','Client','Position','Department','Status','Recruiter','Sourced','Follow-up','Company','Cur Sal PA','Exp Sal PA','Offered Sal PA','DOJ','Remarks'];
@@ -5083,7 +5114,21 @@ function buildVacDrop(){
     .sort((a,b)=>a.label.localeCompare(b.label));
   el.innerHTML='<option value="">All Vacancies</option>'+opts.map(o=>'<option value="'+o.code+'"'+(cur===o.code?' selected':'')+'>'+escHtml(o.label)+'</option>').join('');
 }
+// Role filter (17 Dec 2026, Anne): an "All Roles" dropdown in each section's filter bar. Options come from the data itself; spelling variants in case/spacing count as one role.
+function roleKey(v){return String(v||'').trim().replace(/\s+/g,' ').toLowerCase();}
+function attrEsc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function buildRoleDrop(id,values){
+  const el=document.getElementById(id);if(!el)return;
+  const cur=el.value,seen=new Map();
+  values.forEach(v=>{const k=roleKey(v);if(k&&!seen.has(k))seen.set(k,String(v).trim().replace(/\s+/g,' '));});
+  el.innerHTML='<option value="">All Roles</option>'+[...seen].sort((a,b)=>a[1].localeCompare(b[1])).map(([k,l])=>'<option value="'+attrEsc(k)+'">'+attrEsc(l)+'</option>').join('');
+  el.value=seen.has(cur)?cur:'';
+}
 function refreshAllFilters(){
+  const candRoles=MD.map(r=>r[C.position]);
+  buildRoleDrop('hf-role',candRoles);
+  buildRoleDrop('rRole',candRoles);
+  buildRoleDrop('vf-role',VD.map(v=>v['Designation']));
   // Recruiters: always from ACTIVE master list - admin controls who appears/disappears
   const aRec=mA('recruiters');
   buildDrop('hf-rec',aRec,'All Recruiters');
@@ -5149,6 +5194,7 @@ const todayMs=new Date().getTime();
 const vis=VD.filter(v=>{
   if(fRec&&(v['Recruiter']||'')!==fRec)return false;
   if(fCli&&(v['Company']||'')!==fCli)return false;
+  if(gv('vf-role')&&roleKey(v['Designation'])!==gv('vf-role'))return false;
   if(fDept&&(v['Department']||'')!==fDept)return false;
   if(fLoc&&(v['Location']||'')!==fLoc)return false;
   if(fStat&&(v['Current Status']||'Open')!==fStat)return false;
@@ -6371,6 +6417,8 @@ function filterData(dates, opts) {
   if (scope === 'active')   data = data.filter(r => ACTIVE_STATUSES.has(r[C.status]));
   if (scope === 'terminal') data = data.filter(r => INACTIVE_STATUSES.has(r[C.status]));
   if (client) data = data.filter(r => r[C.client] === client);
+  const role = gv('df-role');
+  if (role)   data = data.filter(r => roleKey(r[C.position]) === role);
   if (dept)   data = data.filter(r => r[C.dept] === dept);
   if (rec)    data = data.filter(r => r[C.recruiter] === rec);
   if (source) data = data.filter(r => r[C.source] === source);
@@ -6426,6 +6474,7 @@ function renderDash() {
 }
 
 function fillDashFilters() {
+  buildRoleDrop('df-role', MD.map(r=>r[C.position]));
   const filters = [
     ['df-client',    'clients',    'All Clients'],
     ['df-dept',      'departments','All Departments'],
@@ -7110,6 +7159,7 @@ async function exportDashPDF(){
   const ftext=[
     document.getElementById('df-period')?.options[document.getElementById('df-period').selectedIndex]?.text||'All Time',
     document.getElementById('df-client')?.value||'All Clients',
+    document.getElementById('df-role')?.value?document.getElementById('df-role').selectedOptions[0].textContent:'All Roles',
     document.getElementById('df-dept')?.value||'All Depts',
     document.getElementById('df-recruiter')?.value||'All Recruiters',
     document.getElementById('df-source')?.value||'All Sources',
@@ -14121,7 +14171,7 @@ async function updateResumeScreenedScoring(spItemId,q){
   }catch(e){console.warn('ResumeScreened re-score update failed:',e.message);}
 }
 async function updateResumeScreenedStatus(spItemId,status){
-  if(!spItemId)return;
+  if(!spItemId)return false;
   try{
     await refreshToken();
     // 5 Oct 2026: body was {fields:{Status}} — the same double-wrapped PATCH
@@ -14129,8 +14179,98 @@ async function updateResumeScreenedStatus(spItemId,status){
     // 400'd it silently, so "Pushed to THP" was never actually saved on any
     // row since this shipped on 27 Aug. Flat map now, failure logged.
     const res=await fetch(GRAPH+'/sites/'+siteId+'/lists/'+RESUME_SCREENED_LIST_ID+'/items/'+spItemId+'/fields',{method:'PATCH',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({Status:status})});
-    if(!res.ok)console.warn('ResumeScreened status update failed:',res.status,(await res.text().catch(()=>'')).slice(0,200));
-  }catch(e){console.warn('ResumeScreened status update failed:',e.message);}
+    if(!res.ok){console.warn('ResumeScreened status update failed:',res.status,(await res.text().catch(()=>'')).slice(0,200));return false;}
+    return true;
+  }catch(e){console.warn('ResumeScreened status update failed:',e.message);return false;}
+}
+// Called once a candidate ID exists for a screened resume.
+async function _screenedSaved(spItemId,resumeLink,code){
+  if(_screenPending&&(!spItemId||_screenPending.id===spItemId))_screenPending=null;
+  screenQueue.forEach(q=>{if((spItemId&&q.screenedSpItemId===spItemId)||(resumeLink&&q._resumeLink===resumeLink)){q.status='pushed';q._code=code;}});
+  renderScreenQueue();
+  if(spItemId&&!(await updateResumeScreenedStatus(spItemId,'Pushed to THP')))
+    toast('warn','Screening List Not Updated',code+' is saved in THP, but its screening row could not be marked "Pushed to THP". It may still show under Waiting to be added — use "Clear from list" there.');
+}
+// Marks the row "Initiated" and keeps the uploaded resume's link on it, so the add can be completed later.
+async function _screenedInitiated(spItemId,resumeLink){
+  if(!spItemId)return;
+  if(!(await updateResumeScreenedStatus(spItemId,'Initiated')))
+    toast('warn','Screening List','This resume could not be marked "Initiated", so it will not show under Waiting to be added. Check that the Status column of the ResumeScreened list accepts "Initiated". Finish adding the candidate now.');
+  if(!resumeLink)return;
+  try{
+    await refreshToken();
+    const res=await fetch(GRAPH+'/sites/'+siteId+'/lists/'+RESUME_SCREENED_LIST_ID+'/items/'+spItemId+'/fields',{method:'PATCH',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({ResumeLink:resumeLink})});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+  }catch(e){
+    console.warn('ResumeScreened resume link not saved:',e.message);
+    toast('warn','Screening List','The resume link was not saved on the screening row — add a ResumeLink column (multiple lines of text, plain) to the ResumeScreened list. Finish adding the candidate now.');
+  }
+}
+// Opens the New Candidate form pre-filled from a screened resume. d: {id,name,phone,email,company,source,sourceDetails,score,recommendations,vacCode,resumeLink}
+function openScreenedInForm(d){
+  goPanel('new');
+  clearNew();
+  _screenPush={resumeLink:d.resumeLink||'',score:d.score,recommendations:d.recommendations||'',vacCode:d.vacCode||''};
+  _screenPending={id:d.id||'',name:d.name||'',phone:d.phone||'',email:d.email||''};
+  sv('nNm',d.name);sv('nMob',String(d.phone||'').replace(/\D/g,'').slice(-10));sv('nEm',d.email);sv('nCo',d.company||'');
+  if(d.source){const ss=document.getElementById('nSrc');if(ss&&[...ss.options].some(o=>o.value===d.source))ss.value=d.source;}
+  if(d.sourceDetails)sv('nSrcD',d.sourceDetails);
+  const vac=d.vacCode&&VD.find(v=>(v['Vacancy code']||v['Vacancy Code'])===d.vacCode);
+  if(vac){
+    sv('nCli',vac['Company']||'');sv('nDept',vac['Department']||'');sv('nVacC',d.vacCode);
+    fillPosDrop();
+    const posSel=document.getElementById('nPos');
+    if(posSel){const opt=[...posSel.options].find(o=>o.dataset.code===d.vacCode);if(opt){posSel.value=opt.value;onPosSel();}}
+  }
+}
+// --- Waiting to be added (screening rows still "Initiated") ---
+let SCREEN_PENDING=[];
+function _screenedExisting(r){
+  const ph=r.phone,em=(r.email||'').toLowerCase();
+  return MD.find(m=>(ph&&String(m[C.contact]||'').trim()===ph)||(em&&String(m[C.email]||'').trim().toLowerCase()===em));
+}
+async function loadScreenPending(){
+  const card=document.getElementById('scrPendingCard'),list=document.getElementById('scrPendingList');
+  if(!card||!list)return;
+  let rows;
+  try{rows=await loadScreenedPoolFromList();}
+  catch(e){toast('warn','Waiting List Not Loaded','Could not read the ResumeScreened list: '+e.message);return;}
+  const me=(curUser&&curUser.name)||'';
+  SCREEN_PENDING=rows.filter(r=>r.status==='Initiated'&&(prioIsAdmin()||(isTeamLead()?teamNames().includes(r.recruiter):r.recruiter===me)))
+    .sort((a,b)=>String(b.created).localeCompare(String(a.created)));
+  renderScreenPending();
+}
+function renderScreenPending(){
+  const card=document.getElementById('scrPendingCard'),list=document.getElementById('scrPendingList');
+  if(!card||!list)return;
+  card.classList.toggle('hidden',SCREEN_PENDING.length===0);
+  document.getElementById('scrPendingCount').textContent=SCREEN_PENDING.length?SCREEN_PENDING.length+' not yet in THP':'';
+  list.innerHTML=SCREEN_PENDING.map((r,i)=>{
+    const ex=_screenedExisting(r);
+    return '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--w08);border-radius:var(--rs);margin-bottom:6px">'+
+      '<span style="font-weight:600">'+escHtml(r.name||r.ref)+'</span>'+
+      '<span style="flex:1;min-width:180px;font-size:12px;color:var(--w60)">'+escHtml(vacWithRole(r.vacCode))+' · screened '+(r.screenedOn?fmtD(r.screenedOn):'—')+' by '+escHtml(r.recruiter||'—')+(r.score!=null?' · '+r.score+'/10':'')+
+        (r.resumeLink?'':' · resume file not linked')+(ex?' · <strong>already in THP: '+escHtml(ex[C.code])+'</strong>':'')+'</span>'+
+      (ex?'<button class="btn btn-ghost btn-sm" onclick="screenPendingClear('+i+')">Clear from list</button>'
+         :'<button class="btn btn-t btn-sm" onclick="screenPendingComplete('+i+')">→ Complete adding</button>')+
+      '<button class="btn btn-ghost btn-sm" onclick="screenPendingDrop('+i+')">Not proceeding</button></div>';
+  }).join('');
+}
+function screenPendingComplete(i){
+  const r=SCREEN_PENDING[i];if(!r)return;
+  openScreenedInForm({id:r._spItemId,name:r.name,phone:r.phone,email:r.email,source:r.source,sourceDetails:r.sourceDetails,score:r.score,recommendations:r.remarks,vacCode:r.vacCode,resumeLink:r.resumeLink});
+  toast('info','Ready to Review','Add the missing details and click Add Candidate to save '+(r.name||'this candidate')+'.');
+}
+async function _screenPendingSet(i,status){
+  const r=SCREEN_PENDING[i];if(!r)return;
+  if(await updateResumeScreenedStatus(r._spItemId,status)){SCREEN_PENDING.splice(i,1);renderScreenPending();}
+  else toast('err','Not Saved','Could not update the screening list. Please try again.');
+}
+function screenPendingClear(i){return _screenPendingSet(i,'Pushed to THP');}
+function screenPendingDrop(i){
+  const r=SCREEN_PENDING[i];if(!r)return;
+  if(!confirm('Mark '+(r.name||'this resume')+' as not proceeding? It will be recorded as Dropped and will not be added to THP.'))return;
+  return _screenPendingSet(i,'Dropped');
 }
 // 27 Aug 2026 (queue item 10): count of resumes this recruiter scored today,
 // for the EOD Report summary bar. Not loaded into any in-memory array
@@ -14341,7 +14481,9 @@ function updatePoolBadge(){
 function renderTalentPool(){
   const el=document.getElementById('pool-list');if(!el)return;
   const q=(gv('pool-filter')||'').toLowerCase();
-  const rows=POOL_ENTRIES.filter(p=>p.status!=='Dismissed'&&p.status!=='Promoted').filter(p=>!q||[p.name,p.company,p.desiredRole,p.summary].join(' ').toLowerCase().includes(q));
+  buildRoleDrop('pool-role',POOL_ENTRIES.filter(p=>p.status!=='Dismissed'&&p.status!=='Promoted').map(p=>p.desiredRole));
+  const rl=gv('pool-role');
+  const rows=POOL_ENTRIES.filter(p=>p.status!=='Dismissed'&&p.status!=='Promoted').filter(p=>!rl||roleKey(p.desiredRole)===rl).filter(p=>!q||[p.name,p.company,p.desiredRole,p.summary].join(' ').toLowerCase().includes(q));
   if(!rows.length){el.innerHTML='<div style="text-align:center;padding:32px;color:var(--w60)">🌊 No open Talent Pool entries.</div>';return;}
   el.innerHTML='<div class="tw"><table style="width:100%;font-size:12px"><thead><tr>'
     +'<th>Name</th><th>Current Company</th><th>Desired Role</th><th>Location</th><th>Summary</th><th>Submitted</th><th>Status</th><th></th>'
@@ -14362,9 +14504,8 @@ function renderTalentPool(){
 // Promotes a pool entry into a real THP candidate by pre-filling the New
 // Candidate form — same UX as screenPushToTHP() below — rather than a
 // silent one-click create, since a pool entry has no vacancy/client/
-// department attached yet and needs a recruiter to complete those. Marks
-// the pool entry Promoted optimistically (best-effort, non-fatal) on click,
-// same convention as every other secondary write in this file.
+// department attached yet and needs a recruiter to complete those. The pool
+// entry is marked Promoted only after a candidate ID exists (_poolSaved()).
 // vacCode optional (19 Sep 2026) — set when promoting straight from a
 // vacancy's Suggested Matches list, so the New Candidate form also lands
 // pre-filled with that vacancy's Client/Department/Position, not just the
@@ -14373,6 +14514,7 @@ function promotePoolEntry(itemId,vacCode){
   const p=POOL_ENTRIES.find(x=>x._spItemId===itemId);if(!p)return;
   goPanel('new');
   clearNew();
+  _poolPending={id:p._spItemId,name:p.name||'',phone:p.mobile||'',email:p.email||'',resumeLink:p.resumeLink||''};
   sv('nNm',p.name);sv('nMob',(p.mobile||'').replace(/\D/g,'').slice(-10));sv('nEm',p.email);sv('nCo',p.company);
   if(p.salaryPA)sv('nSPA',p.salaryPA);
   sv('nRem','Promoted from Talent Pool '+(p.code||'')+' — Desired role: '+(p.desiredRole||'—')+', Preferred location: '+(p.location||'—')+'. Profile summary: '+(p.summary||'—'));
@@ -14387,8 +14529,7 @@ function promotePoolEntry(itemId,vacCode){
       if(posSel){const opt=[...posSel.options].find(o=>o.dataset.code===vacCode);if(opt){posSel.value=opt.value;onPosSel();}}
     }
   }
-  toast('info','Ready to Review','Pool entry pre-filled. Complete client/department and click Add Candidate to save '+(p.name||'this candidate')+'.');
-  patchPoolEntry(itemId,{[SPLIST_POOL_FIELD_MAP.status]:'Promoted'}).then(()=>{loadTalentPool();}).catch(e=>console.warn('promotePoolEntry: status update failed',e.message));
+  toast('info','Ready to Review','Pool entry pre-filled. Complete client/department and click Add Candidate to save '+(p.name||'this candidate')+'. It stays in the Talent Pool until then.');
 }
 // Promote directly from the Suggested Matches modal, where we only have the
 // pool entry's reference code (the match's "ref"), not its SharePoint item
@@ -14407,9 +14548,8 @@ async function promotePoolMatchForVacancy(poolCode,vacCode){
 // kept — name/phone/email plus the vacancy — and the prior screening
 // score/remarks/profile summary go into the Remark, NOT into
 // ResumeFitmentData (that score was against a different role and would
-// read as this vacancy's fitment). Row is marked 'Pushed to THP' on click,
-// same optimistic best-effort convention as promotePoolEntry(), so it
-// drops out of future matching.
+// read as this vacancy's fitment). Row is marked 'Initiated' on click and 'Pushed to THP'
+// only once the candidate is saved (17 Dec 2026).
 async function _ensureScreenedEntry(ref){
   if(!SCREENED_ENTRIES.some(x=>x.ref===ref)){await loadScreenedPoolFromList().catch(()=>{});}
   return SCREENED_ENTRIES.find(x=>x.ref===ref);
@@ -14418,31 +14558,18 @@ async function promoteScreenedMatchForVacancy(ref,vacCode){
   closeModal();
   const r=await _ensureScreenedEntry(ref);
   if(!r){toast('err','Not Found','This screened resume could not be found.');return;}
-  goPanel('new');
-  clearNew();
-  sv('nNm',r.name);sv('nMob',r.phone);sv('nEm',r.email);
-  sv('nRem','From resume screening on '+(r.screenedOn?fmtD(r.screenedOn):'—')+' (screened for '+(r.vacCode||'another vacancy')+(r.score!=null?', scored '+r.score+'/10':'')+'). Screening remarks: '+(r.remarks||'—')+' Profile summary: '+(r.summary||'—'));
+  openScreenedInForm({id:r._spItemId,name:r.name,phone:r.phone,email:r.email,source:r.source,sourceDetails:r.sourceDetails,vacCode:vacCode||'',resumeLink:r.resumeLink});
   sv('nStat','WIP');
-  if(r.source){const ss=document.getElementById('nSrc');if(ss&&[...ss.options].some(o=>o.value===r.source))ss.value=r.source;}
-  if(r.sourceDetails)sv('nSrcD',r.sourceDetails);
-  if(vacCode){
-    const vac=VD.find(v=>(v['Vacancy code']||v['Vacancy Code'])===vacCode);
-    if(vac){
-      sv('nCli',vac['Company']||'');sv('nDept',vac['Department']||'');sv('nVacC',vacCode);
-      fillPosDrop();
-      const posSel=document.getElementById('nPos');
-      if(posSel){const opt=[...posSel.options].find(o=>o.dataset.code===vacCode);if(opt){posSel.value=opt.value;onPosSel();}}
-    }
-  }
+  sv('nRem','From resume screening on '+(r.screenedOn?fmtD(r.screenedOn):'—')+' (screened for '+(r.vacCode||'another vacancy')+(r.score!=null?', scored '+r.score+'/10':'')+'). Screening remarks: '+(r.remarks||'—')+' Profile summary: '+(r.summary||'—'));
   toast('info','Ready to Review','Screened resume pre-filled. Add the missing details (company, source, follow-up) and click Add Candidate to save '+(r.name||'this candidate')+'.');
-  updateResumeScreenedStatus(r._spItemId,'Pushed to THP');
+  _screenedInitiated(r._spItemId,'');
 }
 async function viewScreenedModal(ref){
   showModal('📄 Screened Resume','Loading…','','<button class="btn btn-ghost" onclick="closeModal()">Close</button>');
   const r=await _ensureScreenedEntry(ref);
   if(!r){closeModal();toast('err','Not Found','This screened resume could not be found.');return;}
   const row=(k,v)=>'<tr><td style="padding:4px 10px 4px 0;color:var(--w60);white-space:nowrap;vertical-align:top">'+k+'</td><td style="padding:4px 0">'+escHtml(String(v==null||v===''?'—':v))+'</td></tr>';
-  showModal('📄 '+(r.name||ref),'Screened '+(r.screenedOn?fmtD(r.screenedOn):'—')+' by '+escHtml(r.recruiter||'—')+' for '+escHtml(r.vacCode||'—')+'. The resume file itself was not kept.',
+  showModal('📄 '+(r.name||ref),'Screened '+(r.screenedOn?fmtD(r.screenedOn):'—')+' by '+escHtml(r.recruiter||'—')+' for '+escHtml(vacWithRole(r.vacCode))+'.'+(r.resumeLink?'':' The resume file itself was not kept.'),
     '<table style="font-size:12px;width:100%">'+row('Phone',r.phone)+row('Email',r.email)+row('Source',r.source)+row('Source details',r.sourceDetails)+row('Score (for that role)',r.score!=null?r.score+'/10':'—')+row('Screening remarks',r.remarks)+row('Profile summary',r.summary)+'</table>',
     '<button class="btn btn-ghost" onclick="closeModal()">Close</button>',true);
 }
@@ -14611,6 +14738,235 @@ async function renderEngagementHistory(code,hostId){
     if(html){h.style.cssText='border-top:1px solid var(--w08);padding-top:4px;margin-top:4px';h.innerHTML=html;}
   }catch(e){console.warn('renderEngagementHistory',e.message);}
 }
+// ── Candidate Match: map several people to a vacancy at once (17 Dec 2026, Anne) ──
+// Existing THP candidates are tagged (same record). Screened resumes and Talent Pool entries need a new candidate
+// ID, so each gets its own card for the missing details and is saved one at a time through
+// createCandidateFromForm(). Nothing is created for a card until its required fields are filled.
+let _mmVac='',_bulkAdd=null;
+const _mmSel=new Set();
+function vacOf(code){return VD.find(v=>(v['Vacancy code']||v['Vacancy Code'])===code)||null;}
+function vacWithRole(code){const v=vacOf(code);return (code||'—')+(v&&v['Designation']?' — '+v['Designation']:'');}
+function matchState(m,vacCode){
+  if(m.kind==='candidate'){
+    const r=MD.find(x=>x[C.code]===m.ref);if(!r)return{done:'',about:''};
+    return{done:r[C.vacCode]===vacCode?'On this vacancy':'',about:'Assessed for: '+(r[C.position]||'—')+(r[C.vacCode]?' · '+r[C.vacCode]:'')};
+  }
+  if(m.kind==='screened'){
+    const e=SCREENED_ENTRIES.find(x=>x.ref===m.ref);if(!e)return{done:'',about:''};
+    const d=dupMatches(e.phone,e.email)[0];
+    return{done:d?'In THP: '+d.r[C.code]:e.status==='Pushed to THP'?'Already pushed to THP':'',about:'Screened for: '+vacWithRole(e.vacCode)};
+  }
+  const p=POOL_ENTRIES.find(x=>x.code===m.ref);if(!p)return{done:'',about:''};
+  const d=dupMatches(String(p.mobile||'').replace(/\D/g,'').slice(-10),p.email)[0];
+  return{done:d?'In THP: '+d.r[C.code]:p.status==='Promoted'?'Already promoted':'',about:p.desiredRole?'Desired role: '+p.desiredRole:''};
+}
+async function showMatches(vacCode,runs){
+  const kinds=new Set(runs.flatMap(r=>r.matches.map(m=>m.kind)));
+  if(kinds.has('screened'))await loadScreenedPoolFromList().catch(e=>toast('warn','Screened Resumes','Their details could not be loaded: '+e.message));
+  if(kinds.has('pool'))await loadTalentPool().catch(e=>toast('warn','Talent Pool','Its details could not be loaded: '+e.message));
+  renderMatchResultsModal(vacCode,runs);
+}
+function mmToggle(cb){if(cb.checked)_mmSel.add(cb.dataset.ref);else _mmSel.delete(cb.dataset.ref);mmCount();}
+function mmSelectAll(on){document.querySelectorAll('.mm-sel').forEach(cb=>{cb.checked=on;if(on)_mmSel.add(cb.dataset.ref);else _mmSel.delete(cb.dataset.ref);});mmCount();}
+function mmCount(){
+  const b=document.getElementById('mmBulkBtn');
+  if(b){b.textContent='Add selected to vacancy ('+_mmSel.size+')';b.disabled=!_mmSel.size;}
+  const all=document.getElementById('mmAll'),boxes=[...document.querySelectorAll('.mm-sel')];
+  if(all)all.checked=boxes.length>0&&boxes.every(c=>c.checked);
+}
+function bulkAddRecruiter(vac){
+  if(myRecName)return myRecName;
+  const v=String(vac['Recruiter']||'');
+  return mA('recruiters').includes(v)?v:(acct&&acct.name?acct.name.split(' ')[0]:'');
+}
+async function openBulkAdd(){
+  if(!_currentMatchModal||!_mmSel.size)return;
+  const vacCode=_currentMatchModal.vacCode,vac=vacOf(vacCode);
+  if(!vac){toast('err','Not Found','Vacancy '+vacCode+' could not be found.');return;}
+  const miss=[['Company','client'],['Department','department'],['Designation','role']].filter(([k])=>!String(vac[k]||'').trim()).map(x=>x[1]);
+  if(miss.length){toast('err','Vacancy Incomplete','Add the '+miss.join(', ')+' to '+vacCode+' before mapping candidates to it.');return;}
+  const picked=_currentMatchModal.runs.flatMap(r=>r.matches).filter(m=>_mmSel.has(m.ref));
+  closeModal();showLoad('Preparing...');
+  try{
+    if(picked.some(m=>m.kind==='screened'))await loadScreenedPoolFromList();
+    if(picked.some(m=>m.kind==='pool'))POOL_ENTRIES=await loadPoolFromList();
+  }catch(e){hideLoad();toast('err','Could Not Prepare','The latest screening / talent pool details could not be read: '+e.message);return;}
+  hideLoad();
+  const items=picked.map(m=>{
+    const it={ref:m.ref,kind:m.kind,name:m.name||m.ref,done:false,blocked:'',note:''};
+    if(m.kind==='candidate'){
+      const r=MD.find(x=>x[C.code]===m.ref);
+      if(!r){it.blocked='This candidate could not be found.';return it;}
+      it.name=r[C.name];it.note=r[C.code]+' · now '+(r[C.position]||'—')+' at '+(r[C.client]||'—')+' · '+(r[C.status]||'—')+' · '+(r[C.recruiter]||'—');
+      if(r[C.vacCode]===vacCode)it.blocked='Already on this vacancy.';
+      return it;
+    }
+    let d;
+    if(m.kind==='screened'){
+      const e=SCREENED_ENTRIES.find(x=>x.ref===m.ref);
+      if(!e){it.blocked='This screened resume could not be found.';return it;}
+      d={nm:e.name,mob:e.phone,em:e.email,src:e.source,srcd:e.sourceDetails,co:'',resumeLink:e.resumeLink,screenRow:e._spItemId,spa:'',
+        rem:'From resume screening on '+(e.screenedOn?fmtD(e.screenedOn):'—')+' (screened for '+vacWithRole(e.vacCode)+(e.score!=null?', scored '+e.score+'/10':'')+'). Screening remarks: '+(e.remarks||'—')+' Profile summary: '+(e.summary||'—')};
+      it.note='Screened for '+vacWithRole(e.vacCode)+(e.resumeLink?'':' · no resume file kept');
+      if(e.status==='Pushed to THP')it.blocked='Already pushed to THP.';
+    }else{
+      const p=POOL_ENTRIES.find(x=>x.code===m.ref);
+      if(!p){it.blocked='This talent pool entry could not be found.';return it;}
+      d={nm:p.name,mob:String(p.mobile||'').replace(/\D/g,'').slice(-10),em:p.email,src:'',srcd:'',co:p.company,resumeLink:p.resumeLink,poolId:p._spItemId,spa:p.salaryPA,
+        rem:'Promoted from Talent Pool '+(p.code||'')+' — Desired role: '+(p.desiredRole||'—')+', Preferred location: '+(p.location||'—')+'. Profile summary: '+(p.summary||'—')};
+      it.note='Talent Pool '+(p.code||'')+(p.desiredRole?' · wants '+p.desiredRole:'')+(p.location?' · prefers '+p.location:'');
+      if(p.status==='Promoted'||p.status==='Dismissed')it.blocked='Already '+p.status.toLowerCase()+' in the Talent Pool.';
+    }
+    it.d=d;it.name=d.nm||it.name;
+    const dup=dupMatches(d.mob,d.em)[0];
+    if(dup)it.blocked='Already in THP as '+dup.r[C.code]+' ('+(dup.r[C.status]||'—')+', '+(dup.r[C.recruiter]||'—')+'). No second record will be created.';
+    return it;
+  });
+  _bulkAdd={vacCode,vac,items,busy:false};
+  renderBulkAdd();
+}
+function bulkAddOpts(list,cur){return '<option value="">— Select —</option>'+list.map(n=>'<option value="'+attrEsc(n)+'"'+(n===cur?' selected':'')+'>'+attrEsc(n)+'</option>').join('');}
+function renderBulkAdd(){
+  const{vacCode,vac,items}=_bulkAdd;
+  let ov=document.getElementById('bulkAddOv');
+  if(!ov){ov=document.createElement('div');ov.id='bulkAddOv';document.body.appendChild(ov);}
+  ov.style.cssText='position:fixed;inset:0;z-index:790;background:rgba(0,0,0,.85);overflow-y:auto;padding:24px 12px';
+  const sources=mA('sources'),cities=mA('cities'),fu=addDays(today(),1);
+  const fld=(label,html)=>'<div class="field" style="margin:0"><label>'+label+'</label>'+html+'</div>';
+  const inp=(i,k,v,type,extra)=>'<input type="'+type+'" id="ba-'+i+'-'+k+'" value="'+attrEsc(v||'')+'" '+(extra||'')+' oninput="bulkAddCheck()">';
+  const newRows=items.some(it=>it.kind!=='candidate'&&!it.blocked);
+  const cards=items.map((it,i)=>{
+    const isNew=it.kind!=='candidate';
+    const inc=it.blocked?'':'<input type="checkbox" id="ba-'+i+'-inc" style="width:auto" checked onchange="bulkAddCheck()">';
+    let body='';
+    if(isNew&&!it.blocked){
+      const d=it.d;
+      body='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px">'+
+        fld('Full Name *',inp(i,'nm',d.nm,'text'))+fld('Mobile *',inp(i,'mob',d.mob,'tel','maxlength="10"'))+fld('Email *',inp(i,'em',d.em,'email'))+
+        fld('Source *','<select id="ba-'+i+'-src" onchange="bulkAddCheck()">'+bulkAddOpts(sources,d.src)+'</select>')+
+        fld('Current City *','<select id="ba-'+i+'-loc" onchange="bulkAddCheck()">'+bulkAddOpts(cities,'')+'</select>')+
+        fld('Follow-up *',inp(i,'fu',fu,'date'))+fld('Experience (yrs)',inp(i,'exp','','number','step="0.1" min="0"'))+
+        fld('Current Company',inp(i,'co',d.co,'text'))+fld('Designation',inp(i,'de','','text'))+'</div>';
+    }
+    return '<div id="ba-card-'+i+'" style="border:1px solid var(--w08);border-radius:var(--rs);padding:10px 12px;margin-bottom:8px">'+
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+inc+'<strong>'+escHtml(it.name||it.ref)+'</strong>'+
+      '<span style="font-size:10px;color:var(--teal)">'+(it.kind==='candidate'?'👤 Existing candidate — same ID, moved to this vacancy':it.kind==='screened'?'📄 Screened resume — new ID':'🌊 Talent Pool — new ID')+'</span>'+
+      '<span style="flex:1;min-width:160px;font-size:11px;color:var(--w60)">'+escHtml(it.note)+'</span></div>'+
+      '<div id="ba-st-'+i+'" style="font-size:12px;margin-top:4px;color:var(--gold)">'+escHtml(it.blocked)+'</div>'+body+'</div>';
+  }).join('');
+  const same=newRows?'<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:10px 12px;border:1px solid rgba(52,186,198,.3);border-radius:var(--rs);margin-bottom:10px">'+
+      '<span style="font-size:11px;font-weight:700;color:var(--teal);align-self:center">SAME FOR ALL</span>'+
+      fld('Source','<select id="ba-all-src">'+bulkAddOpts(sources,'')+'</select>')+fld('Current City','<select id="ba-all-loc">'+bulkAddOpts(cities,'')+'</select>')+
+      fld('Follow-up','<input type="date" id="ba-all-fu" value="'+fu+'">')+
+      (myRecName?'':fld('Recruiter','<select id="ba-all-rec">'+bulkAddOpts(mA('recruiters'),bulkAddRecruiter(vac))+'</select>'))+
+      '<button class="btn btn-ghost btn-sm" onclick="bulkAddApplyAll()">Apply to cards</button></div>':'';
+  ov.innerHTML='<div style="max-width:980px;margin:0 auto;background:rgb(5,0,15);border:1px solid rgba(233,152,43,.3)" class="card">'+
+    '<div class="card-hdr"><div class="card-title">Add to '+escHtml(vacWithRole(vacCode))+'</div></div>'+
+    '<div style="font-size:12px;color:var(--w60);margin-bottom:10px">'+escHtml(vac['Company'])+' · '+escHtml(vac['Department'])+(vac['Location']?' · '+escHtml(vac['Location']):'')+
+      '. Client, department and role come from the vacancy. New candidates are saved with status WIP.</div>'+
+    same+cards+
+    '<div class="flex gap8" style="margin-top:10px;align-items:center;flex-wrap:wrap"><button class="btn btn-t" id="ba-save" onclick="bulkAddSave()"></button>'+
+    '<button class="btn btn-ghost" id="ba-close" onclick="bulkAddClose()">Close</button><span id="ba-sum" style="font-size:12px;color:var(--w60)"></span></div></div>';
+  bulkAddCheck();
+}
+function bulkAddApplyAll(){
+  const src=gv('ba-all-src'),loc=gv('ba-all-loc'),fu=gv('ba-all-fu');
+  _bulkAdd.items.forEach((it,i)=>{
+    if(it.done||it.blocked||it.kind==='candidate')return;
+    if(src&&!gv('ba-'+i+'-src'))sv('ba-'+i+'-src',src);
+    if(loc&&!gv('ba-'+i+'-loc'))sv('ba-'+i+'-loc',loc);
+    if(fu)sv('ba-'+i+'-fu',fu);
+  });
+  bulkAddCheck();
+}
+function bulkAddValues(i){const v={};['nm','mob','em','src','loc','fu','exp','co','de'].forEach(k=>v[k]=gv('ba-'+i+'-'+k));return v;}
+function bulkAddProblems(v){
+  const p=[];
+  if(!v.nm)p.push('name');
+  if(!/^\d{10}$/.test(v.mob))p.push('10-digit mobile');
+  if(!v.em.includes('@'))p.push('email');
+  if(!v.src)p.push('source');
+  if(!v.loc)p.push('current city');
+  if(!v.fu)p.push('follow-up date');
+  if((parseFloat(v.exp)||0)>0&&(!v.co||!v.de))p.push('company and designation (experience is above 0)');
+  return p;
+}
+function bulkAddPending(){return _bulkAdd.items.map((it,i)=>({it,i})).filter(({it,i})=>!it.done&&!it.blocked&&document.getElementById('ba-'+i+'-inc')&&document.getElementById('ba-'+i+'-inc').checked);}
+function bulkAddStatus(i,text,colour){const el=document.getElementById('ba-st-'+i);if(el){el.textContent=text;el.style.color=colour||'var(--gold)';}}
+function bulkAddCheck(){
+  if(!_bulkAdd)return;
+  const pending=bulkAddPending();let incomplete=0;
+  _bulkAdd.items.forEach((it,i)=>{
+    if(it.done||it.blocked||it.failed)return;
+    if(it.kind==='candidate'){bulkAddStatus(i,'');return;}
+    const p=bulkAddProblems(bulkAddValues(i));
+    bulkAddStatus(i,p.length?'Still needed: '+p.join(', '):'Ready',p.length?'var(--gold)':'var(--teal)');
+  });
+  pending.forEach(({it,i})=>{if(it.kind!=='candidate'&&bulkAddProblems(bulkAddValues(i)).length)incomplete++;});
+  const b=document.getElementById('ba-save');
+  if(b){const n=pending.length-incomplete;b.textContent='Add '+n+' to vacancy';b.disabled=_bulkAdd.busy||!n;}
+  const s=document.getElementById('ba-sum');
+  if(s){const done=_bulkAdd.items.filter(x=>x.done).length;s.textContent=(done?done+' added. ':'')+(incomplete?incomplete+' still need details and will stay here.':'');}
+}
+async function bulkAddSave(){
+  if(!_bulkAdd||_bulkAdd.busy)return;
+  const{vacCode,vac}=_bulkAdd;
+  const todo=bulkAddPending().filter(({it,i})=>it.kind==='candidate'||!bulkAddProblems(bulkAddValues(i)).length);
+  if(!todo.length)return;
+  _bulkAdd.busy=true;
+  const btn=document.getElementById('ba-save'),close=document.getElementById('ba-close');
+  if(btn)btn.disabled=true;if(close)close.disabled=true;
+  const rec=myRecName||gv('ba-all-rec')||bulkAddRecruiter(vac);
+  let added=0,failed=0;
+  for(let n=0;n<todo.length;n++){
+    const{it,i}=todo[n];
+    if(btn)btn.textContent='Saving '+(n+1)+' of '+todo.length+'…';
+    bulkAddStatus(i,'Saving…','var(--w60)');
+    it.failed=false;
+    let code='',err='';
+    try{
+      if(it.kind==='candidate'){
+        const res=await tagCandidateToVacancy(it.ref,vacCode,{quiet:true,noModal:true,reason:'Mapped from Candidate Match'});
+        if(res.ok)code=it.ref;else err=res.error||'not changed — see the message at the top';
+      }else{
+        const v=bulkAddValues(i),d=it.d;
+        const dup=dupMatches(v.mob,v.em)[0];
+        if(dup){it.blocked='Already in THP as '+dup.r[C.code]+'. No second record created.';bulkAddStatus(i,it.blocked);continue;}
+        try{
+          const res=await createCandidateFromForm({nm:v.nm,mob:v.mob,em:v.em,sd:today(),rec,cli:vac['Company'],dept:vac['Department'],pos:vac['Designation'],
+            vacC:vacCode,ploc:vac['Location']||'',src:v.src,srcd:d.srcd,loc:v.loc,fu:v.fu,stat:'WIP',exp:v.exp,co:v.co,de:v.de,spa:d.spa,rem:d.rem,
+            resumeLink:d.resumeLink||'',screenRow:d.screenRow||'',poolRow:d.poolId||''});
+          if(res.ok)code=res.code;else err=res.error;
+        }catch(e){
+          // the save may have gone through before a later step failed — never leave a saved person marked as not added
+          const made=dupMatches(v.mob,v.em)[0];
+          if(made){code=made.r[C.code];toast('warn','Check Change Log',v.nm+' was saved as '+code+', but a later step failed: '+e.message);}else err=e.message;
+        }
+        if(code&&d.screenRow){const e=SCREENED_ENTRIES.find(x=>x._spItemId===d.screenRow);if(e)e.status='Pushed to THP';}
+      }
+    }catch(e){err=e.message;}
+    if(code){
+      it.done=true;added++;_mmSel.delete(it.ref);
+      bulkAddStatus(i,'✓ Added — '+code,'var(--teal)');
+      document.querySelectorAll('#ba-card-'+i+' input,#ba-card-'+i+' select').forEach(el=>el.disabled=true);
+    }else{
+      it.failed=true;failed++;
+      bulkAddStatus(i,'Not added: '+err,'#ff6b6b');
+    }
+  }
+  _bulkAdd.busy=false;if(close)close.disabled=false;
+  updateTopbar();loadDash();renderRec();
+  toast(failed?'warn':'ok',added+' added to '+vacCode,failed?failed+' could not be added — see the cards. They can be retried.':'');
+  bulkAddCheck();
+}
+function bulkAddClose(){
+  if(!_bulkAdd||_bulkAdd.busy)return;
+  const left=bulkAddPending().length;
+  if(left&&!confirm('Close without adding the remaining '+left+'? Details typed here will be lost.'))return;
+  const vacCode=_bulkAdd.vacCode;_bulkAdd=null;
+  const ov=document.getElementById('bulkAddOv');if(ov)ov.remove();
+  if(_currentMatchModal&&_currentMatchModal.vacCode===vacCode)renderMatchResultsModal(vacCode,_currentMatchModal.runs);
+}
 // Tags an EXISTING candidate (a resurfaced match — Not Interested/On Hold/
 // Rejected by Client/Not Contactable) to a brand-new vacancy. Anne's explicit
 // requirement (19 Sep 2026): only the vacancy linkage changes — Vacancy Code,
@@ -14682,7 +15038,7 @@ async function tagCandidateToVacancy(candCode,vacCode,opts){
     if(clRows.length)await xlAppendRows('Change Log',clRows);
     if(!opts.quiet)toast('ok','Tagged to Vacancy',r[C.name]+' is now linked to '+vacCode+', marked Reassigned, and follow-up set for '+fmtD(newFU)+' — remarks and other history unchanged.');
     renderRec();loadDash();
-    if(_currentMatchModal&&_currentMatchModal.vacCode===vacCode){
+    if(!opts.noModal&&_currentMatchModal&&_currentMatchModal.vacCode===vacCode){
       // 30 Sep 2026: _currentMatchModal now holds `runs` (one entry per
       // match run), not a flat `matches` array — remove the actioned ref
       // from whichever run it's in, and drop any run left empty.
@@ -14756,7 +15112,26 @@ function dismissPoolEntry(itemId){
 }
 
 let screenQueue=[];
-let _screenPush=null; // {resumeLink, score, recommendations} — consumed by submitNew()
+let _screenPush=null; // {resumeLink, score, recommendations, vacCode} — consumed by submitNew()
+// 17 Dec 2026 (Anne): a screened resume is "Initiated" when it is sent to the New Candidate form and becomes
+// "Pushed to THP" only once a candidate ID exists. {id: ResumeScreened item id, name} while the form is unsaved.
+var _screenPending=null;
+// Same rule for a Talent Pool entry: it becomes "Promoted" only once a candidate ID exists.
+var _poolPending=null;
+// The pending resume / pool entry is applied to a save only if the form still holds that person.
+function _samePerson(p,nm,mob,em){
+  const d=v=>String(v||'').replace(/\D/g,'').slice(-10),t=v=>String(v||'').trim().toLowerCase();
+  return !!((d(p.phone)&&d(p.phone)===d(mob))||(t(p.email)&&t(p.email)===t(em))||(roleKey(p.name)&&roleKey(p.name)===roleKey(nm)));
+}
+async function _poolSaved(itemId,code){
+  if(_poolPending&&_poolPending.id===itemId)_poolPending=null;
+  try{
+    await patchPoolEntry(itemId,{[SPLIST_POOL_FIELD_MAP.status]:'Promoted'});
+    const p=POOL_ENTRIES.find(x=>x._spItemId===itemId);if(p)p.status='Promoted';
+    updatePoolBadge();renderTalentPool();
+  }catch(e){toast('warn','Talent Pool Not Updated',code+' is saved in THP, but the pool entry could not be marked Promoted: '+e.message+'. Use Dismiss on it in the Talent Pool.');}
+}
+window.addEventListener('beforeunload',e=>{const p=document.getElementById('p-new');if((_screenPending||_poolPending)&&p&&p.classList.contains('active')){e.preventDefault();e.returnValue='';}});
 function fillScreenVacDrop(){
   const sel=document.getElementById('scrVac');if(!sel)return;
   const cur=sel.value;sel.innerHTML='<option value="">— Select open vacancy —</option>';
@@ -14799,11 +15174,11 @@ function addScreenFiles(fileList){
 // THP, but Dropped was never written, so those rows stayed blank). Only rows
 // that actually have a saved list item and weren't pushed.
 function _markScreenedDropped(q){
-  if(q&&q.screenedSpItemId&&q.status!=='pushed')updateResumeScreenedStatus(q.screenedSpItemId,'Dropped');
+  if(q&&q.screenedSpItemId&&q.status!=='pushed'&&q.status!=='initiated')updateResumeScreenedStatus(q.screenedSpItemId,'Dropped');
 }
 function clearScreenQueue(){screenQueue.forEach(_markScreenedDropped);screenQueue=[];renderScreenQueue();}
 function screenStatusBadge(st){
-  const map={queued:['#5f6470','Queued'],scoring:['#1f5c93','Scoring…'],scored:['#5e7855','Scored'],error:['#9f4a47','Failed'],pushed:['#34bac6','Pushed to THP']};
+  const map={queued:['#5f6470','Queued'],scoring:['#1f5c93','Scoring…'],scored:['#5e7855','Scored'],error:['#9f4a47','Failed'],initiated:['#a9660f','Initiated — not in THP yet'],pushed:['#34bac6','Pushed to THP']};
   const[c,l]=map[st]||map.queued;
   return'<span style="font-size:10px;font-weight:600;color:'+c+';background:'+c+'18;border:1px solid '+c+'44;border-radius:12px;padding:2px 8px">'+l+'</span>';
 }
@@ -14830,6 +15205,7 @@ function renderScreenQueue(){
     const canPush=q.status==='scored';
     const acts='<span onclick="event.stopPropagation()" style="display:flex;gap:6px;flex-shrink:0">'+
       (canPush?'<button class="btn btn-t btn-sm" onclick="screenPushToTHP('+i+')">→ Push to THP</button>':'')+
+      (q.status==='initiated'?'<button class="btn btn-t btn-sm" onclick="screenFillForm('+i+')">→ Complete adding</button>':'')+
       (q.status==='error'?'<button class="btn btn-ghost btn-sm" onclick="screenOne('+i+')">Retry</button>':'')+
       (q.status!=='pushed'?'<button class="btn btn-ghost btn-sm" onclick="screenRemove('+i+')">✕</button>':'')+'</span>';
     const head='<div onclick="screenToggle('+i+')" style="display:flex;align-items:center;gap:10px;padding:8px 10px;cursor:pointer;user-select:none">'+
@@ -15026,30 +15402,21 @@ async function screenPushToTHP(i){
   const q=screenQueue[i];if(!q||q.status!=='scored')return;
   showLoad('Uploading resume...');
   try{
-    const resumeLink=await uploadResumeToSharePoint(q.file);
+    q._resumeLink=await uploadResumeToSharePoint(q.file);
     hideLoad();
-    q.status='pushed';renderScreenQueue();
-    updateResumeScreenedStatus(q.screenedSpItemId,'Pushed to THP');
-    goPanel('new');
-    clearNew();
-    _screenPush={resumeLink,score:q.score,recommendations:q.recommendations};
-    sv('nNm',q.name);sv('nMob',(q.phone||'').replace(/\D/g,'').slice(-10));sv('nEm',q.email);sv('nCo',q.company);
-    if(q.source){const ss=document.getElementById('nSrc');if(ss&&[...ss.options].some(o=>o.value===q.source))ss.value=q.source;}
-    if(q.sourceDetails)sv('nSrcD',q.sourceDetails);
-    const vacCode=gv('scrVac');
-    const vac=VD.find(v=>(v['Vacancy code']||v['Vacancy Code'])===vacCode);
-    if(vac){
-      const posSel=document.getElementById('nPos');
-      if(posSel){
-        const opt=[...posSel.options].find(o=>o.dataset.code===vacCode);
-        if(opt){posSel.value=opt.value;onPosSel();}
-      }
-    }
-    toast('ok','Ready to Review','Resume uploaded and fitment score attached. Review the pre-filled form and click Add Candidate to save '+(q.name||'this candidate')+'.');
+    q.status='initiated';q._vacCode=gv('scrVac');renderScreenQueue();
+    screenFillForm(i);
+    _screenedInitiated(q.screenedSpItemId,q._resumeLink);
+    toast('ok','Ready to Review','Resume uploaded and fitment score attached. '+(q.name||'This candidate')+' is NOT in THP yet — fill in the form and click Add Candidate.');
   }catch(e){
     hideLoad();
     toast('err','Push Failed',e.message);
   }
+}
+// Also the "Complete adding" button on an Initiated result: same resume and score, no re-upload, no re-screening.
+function screenFillForm(i){
+  const q=screenQueue[i];if(!q||q.status!=='initiated')return;
+  openScreenedInForm({id:q.screenedSpItemId,name:q.name,phone:q.phone,email:q.email,company:q.company,source:q.source,sourceDetails:q.sourceDetails,score:q.score,recommendations:q.recommendations,vacCode:q._vacCode,resumeLink:q._resumeLink});
 }
 
 // Recruiter-gated invite — writes the flag the Portal's /interview/[code]
@@ -16455,7 +16822,7 @@ async function loadScreenedPoolFromList(){
         vacCode:f.VacancyCode||'',recruiter:f.Recruiter||'',status:f.Status||'',
         score:(f.FitmentScore===undefined||f.FitmentScore===null||f.FitmentScore==='')?null:Number(f.FitmentScore),
         remarks:f.ScreeningRemarks||'',summary:f.ProfileSummary||'',
-        source:f.Source||'',sourceDetails:f.SourceDetails||'',
+        source:f.Source||'',sourceDetails:f.SourceDetails||'',resumeLink:f.ResumeLink||'',
         screenedOn:(f.ScreenedOn||it.createdDateTime||'').slice(0,10),created:it.createdDateTime||'',hasScreenedOn:!!f.ScreenedOn,hasScore:!(f.FitmentScore===undefined||f.FitmentScore===null||f.FitmentScore==='')
       });
     });
@@ -16620,7 +16987,7 @@ Return up to 20 matches — fewer if fewer are genuinely relevant, don't pad the
       const itemId=await resolveVacSpItemId(vd);
       if(itemId)await writeCandidateListItem('PATCH',`/sites/${siteId}/lists/Vacancies/items/${itemId}/fields`,{MatchResults:vd.MatchResults});
     }catch(e){console.warn('triggerPoolMatchForVacancy: MatchResults List write failed',e.message);}
-    renderMatchResultsModal(vacCode,runs);
+    await showMatches(vacCode,runs);
   }catch(e){
     console.warn('triggerPoolMatchForVacancy failed:',e.message);
     toast('err','Matching Failed',e.message);
@@ -16634,6 +17001,7 @@ Return up to 20 matches — fewer if fewer are genuinely relevant, don't pad the
 // — shown newest-first, each labeled "Run N" by chronological order so
 // the numbering stays stable regardless of display order.
 function renderMatchResultsModal(vacCode,runs){
+  if(_mmVac!==vacCode){_mmSel.clear();_mmVac=vacCode;}
   _currentMatchModal={vacCode,runs};
   // Per-row action (19 Sep 2026): a "pool" match promotes into a real
   // candidate pre-filled against this vacancy; a "candidate" match is an
@@ -16643,7 +17011,12 @@ function renderMatchResultsModal(vacCode,runs){
   // comment for why: Anne's explicit requirement that prior history is
   // never overwritten by a match.
   const rowsForRun=(matches)=>matches.map(m=>{
-    const action=m.kind==='screened'
+    const st=matchState(m,vacCode);
+    if(st.done)_mmSel.delete(m.ref);
+    const pick=st.done?'<span style="color:var(--teal)">✓</span>'
+      :'<input type="checkbox" class="mm-sel" style="width:auto" data-ref="'+attrEsc(m.ref)+'"'+(_mmSel.has(m.ref)?' checked':'')+' onchange="mmToggle(this)">';
+    const action=st.done?'<span style="font-size:11px;color:var(--teal);white-space:nowrap">'+escHtml(st.done)+'</span>'
+      :m.kind==='screened'
       ?'<button class="btn btn-t btn-sm" style="font-size:10px;padding:3px 8px" onclick="promoteScreenedMatchForVacancy(\''+m.ref+'\',\''+vacCode+'\')">✓ Add as Candidate</button>'
       :m.kind==='pool'
       ?'<button class="btn btn-t btn-sm" style="font-size:10px;padding:3px 8px" onclick="promotePoolMatchForVacancy(\''+m.ref+'\',\''+vacCode+'\')">✓ Promote</button>'
@@ -16680,7 +17053,7 @@ function renderMatchResultsModal(vacCode,runs){
       :'<span style="font-size:9px;padding:2px 7px;border-radius:8px;background:rgba(91,159,212,.15);color:#5b9fd4;font-weight:700;margin-right:5px;white-space:nowrap;border:1px solid rgba(91,159,212,.35)">Role fit only</span>';
     const _se=m.kind==='screened'?SCREENED_ENTRIES.find(x=>x.ref===m.ref):null;
     const srcTag=(_se&&_se.source)?'<span style="font-size:9px;padding:2px 7px;border-radius:8px;background:#1f5c9318;color:#1f5c93;font-weight:700;margin-right:5px;white-space:nowrap;border:1px solid #1f5c9344" title="'+escHtml(_se.sourceDetails||'')+'">Source: '+escHtml(_se.source)+(_se.sourceDetails?' · '+escHtml(_se.sourceDetails):'')+'</span>':'';
-    return '<tr><td>'+(m.kind==='pool'?'🌊':m.kind==='screened'?'📄':'👤')+' '+nameHtml+'</td><td class="mono" style="font-size:10px">'+escHtml(m.ref||'')+'</td><td class="m">'+scoreTag+srcTag+industryTag+escHtml(m.rationale||'')+'</td><td>'+action+'</td></tr>';
+    return '<tr><td>'+pick+'</td><td>'+(m.kind==='pool'?'🌊':m.kind==='screened'?'📄':'👤')+' '+nameHtml+(st.about?'<div style="font-size:10px;color:var(--w60);margin-top:2px">'+escHtml(st.about)+'</div>':'')+'</td><td class="mono" style="font-size:10px">'+escHtml(m.ref||'')+'</td><td class="m">'+scoreTag+srcTag+industryTag+escHtml(m.rationale||'')+'</td><td>'+action+'</td></tr>';
   }).join('');
   // max-height+overflow-y matches viewVacModal()'s convention for long modal
   // content (index.html ~line 3994) — the .tw class alone only scrolls
@@ -16690,11 +17063,13 @@ function renderMatchResultsModal(vacCode,runs){
     const runNum=i+1;
     const when=run.computedAt?fmtD(run.computedAt):'';
     return '<div class="sl2" style="margin-top:'+(i===0?'0':'14px')+'">Run '+runNum+(when?' — '+when:'')+' ('+run.matches.length+')</div>'+
-      '<div class="tw"><table style="width:100%;font-size:12px"><thead><tr><th>Candidate</th><th>Ref</th><th>Why</th><th></th></tr></thead><tbody>'+rowsForRun(run.matches)+'</tbody></table></div>';
+      '<div class="tw"><table style="width:100%;font-size:12px"><thead><tr><th></th><th>Candidate</th><th>Ref</th><th>Why</th><th></th></tr></thead><tbody>'+rowsForRun(run.matches)+'</tbody></table></div>';
   }).reverse().join(''); // newest run first
-  showModal('🎯 Suggested Matches for '+vacCode,'AI-ranked matches from the talent pool and past candidates, weighing role fit AND business/industry background together — sorted by fitment score, highest first. 🌊 = talent pool (Promote creates a new candidate, status WIP); 📄 = a resume screened earlier for another vacancy and never added to THP (Add as Candidate pre-fills the New Candidate form); 👤 = existing candidate — Tag to Vacancy re-links them (status Reassigned, follow-up set for tomorrow, remarks and other history untouched); Reassign & WA does the same and also opens a WhatsApp message re-establishing contact about this new role. Run it again anytime — each run only surfaces people not already shown above.',
-    runsHtml,
-    '<button class="btn btn-ghost" onclick="closeModal();runVacMatchingNowForCode(\''+vacCode.replace(/'/g,"\\'")+'\')">🔄 Run Another Match</button><button class="btn btn-t" onclick="closeModal()">Close</button>',true);
+  const selAll='<label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:8px;cursor:pointer"><input type="checkbox" id="mmAll" style="width:auto" onchange="mmSelectAll(this.checked)"> Select all</label>';
+  showModal('🎯 Suggested Matches for '+vacWithRole(vacCode),'Tick several names and use <strong>Add selected to vacancy</strong> to map them in one go. AI-ranked matches from the talent pool and past candidates, weighing role fit AND business/industry background together — sorted by fitment score, highest first. 🌊 = talent pool (Promote creates a new candidate, status WIP); 📄 = a resume screened earlier for another vacancy and never added to THP (Add as Candidate pre-fills the New Candidate form); 👤 = existing candidate — Tag to Vacancy re-links them (status Reassigned, follow-up set for tomorrow, remarks and other history untouched); Reassign & WA does the same and also opens a WhatsApp message re-establishing contact about this new role. Run it again anytime — each run only surfaces people not already shown above.',
+    selAll+runsHtml,
+    '<button class="btn btn-t" id="mmBulkBtn" onclick="openBulkAdd()">Add selected to vacancy</button><button class="btn btn-ghost" onclick="closeModal();runVacMatchingNowForCode(\''+vacCode.replace(/'/g,"\\'")+'\')">🔄 Run Another Match</button><button class="btn btn-ghost" onclick="closeModal()">Close</button>',true);
+  mmCount();
 }
 // On-demand "View Matches" from the Vacancies table (19 Sep 2026) — reads
 // back the MatchResults already saved to the Vacancy's SharePoint List item
@@ -16714,7 +17089,7 @@ async function viewVacMatches(idx){
         '','<button class="btn btn-t" onclick="closeModal();runVacMatchingNow('+idx+')">▶ Run Matching Now</button><button class="btn btn-ghost" onclick="closeModal()">Close</button>');
       return;
     }
-    renderMatchResultsModal(vacCode,runs);
+    await showMatches(vacCode,runs);
   }catch(e){
     closeModal();
     toast('err','Could Not Load Matches',e.message);
