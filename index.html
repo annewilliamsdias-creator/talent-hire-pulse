@@ -12263,7 +12263,8 @@ function renderJDList(){
   const el=document.getElementById('jd-list');if(!el)return;
   const list=repoData.jds.filter(j=>!q||j.title.toLowerCase().includes(q)||(j.tags||'').toLowerCase().includes(q)||(j.client||'').toLowerCase().includes(q));
   if(!list.length){el.innerHTML='<div style="text-align:center;padding:28px;color:var(--w60)">No JDs yet. Add your first JD above.</div>';return;}
-  el.innerHTML=list.map(function(j,i){
+  // the buttons act on repoData.jds, so their index is the JD's place there, not its place in the searched list
+  el.innerHTML=list.map(function(j){const i=repoData.jds.indexOf(j);
     return '<div style="display:flex;align-items:center;gap:12px;padding:11px 13px;background:var(--w06);border:1px solid var(--w08);border-radius:var(--rs);margin-bottom:6px">'+
       '<div style="flex:1"><div style="font-size:13px;font-weight:600">'+j.title+'</div>'+
       '<div style="font-size:11px;color:var(--w60);margin-top:2px">'+(j.client?j.client+' · ':'')+  (j.dept?j.dept+' · ':'')+(j.tags?'Tags: '+j.tags:'')+'</div></div>'+
