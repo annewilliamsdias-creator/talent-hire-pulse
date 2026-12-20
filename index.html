@@ -5292,15 +5292,28 @@ function viewJDLink(){
 // pointing at the same document but differing by http vs https, a trailing
 // slash, or a tracking query param used to silently fail to resolve.
 function _normJdUrl(u){
-  return String(u||'').trim().toLowerCase().replace(/\?.*$/,'').replace(/\/+$/,'');
+  const s=String(u||'').trim().toLowerCase(),q=s.indexOf('?');
+  let base=(q<0?s:s.slice(0,q)).replace(/\/+$/,'');
+  // library and viewer pages (AllItems.aspx, Doc.aspx) name the file after the "?", so that part has to stay
+  if(q>=0&&base.endsWith('.aspx')){
+    const parts=s.slice(q+1).split('&'),ids=parts.filter(p=>/^(id|sourcedoc|file)=/.test(p));
+    base+='?'+(ids.length?ids.sort():parts).join('&');
+  }
+  return base;
 }
+// Words shared by a JD title and a vacancy's designation, ignoring plurals ("Solutions Engineer" / "Solution Engineer")
+function _jdRoleWords(v){return String(v||'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(w=>w.replace(/s$/,''));}
 function resolveJDFromVac(vacCode){
   const vac=VD.find(v=>(v['Vacancy code']||v['Vacancy Code']||'').trim()===vacCode);
   const jdLink=vac&&vac['JD Link']?vac['JD Link'].trim():'';
   if(!jdLink)return{jdLink:'',jdEntry:null};
   // Match repo entry by link URL (primary, normalized) or title (legacy fallback)
   const jdLinkNorm=_normJdUrl(jdLink);
-  const jdEntry=repoData.jds.find(j=>_normJdUrl(j.link)===jdLinkNorm||(j.title||'').trim()===jdLink)||null;
+  const hits=repoData.jds.filter(j=>_normJdUrl(j.link)===jdLinkNorm||(j.title||'').trim()===jdLink);
+  // if two entries hold the same link, take the one named for this vacancy's role and client, not just the first
+  const role=_jdRoleWords(vac['Designation']),cli=String(vac['Company']||'').trim().toLowerCase();
+  const fit=j=>2*_jdRoleWords(j.title).filter(w=>role.includes(w)).length+(String(j.client||'').trim().toLowerCase()===cli?1:0);
+  const jdEntry=hits.sort((a,b)=>fit(b)-fit(a))[0]||null;
   return{jdLink,jdEntry};
 }
 
@@ -12298,9 +12311,10 @@ function saveScript(){
 function renderScripts(){
   const q=(gv('sc-search')||'').toLowerCase();
   const el=document.getElementById('sc-list');if(!el)return;
-  const list=repoData.scripts.filter(s=>!q||s.title.toLowerCase().includes(s)||(s.tags||'').toLowerCase().includes(q)||(s.content||'').toLowerCase().includes(q));
+  const list=repoData.scripts.filter(s=>!q||s.title.toLowerCase().includes(q)||(s.tags||'').toLowerCase().includes(q)||(s.content||'').toLowerCase().includes(q));
   if(!list.length){el.innerHTML='<div style="text-align:center;padding:28px;color:var(--w60)">No scripts yet. Add your first recruiter script above.</div>';return;}
-  el.innerHTML=list.map(function(s,i){
+  // buttons act on repoData.scripts, so their index is the place there, not in the searched list
+  el.innerHTML=list.map(function(s){const i=repoData.scripts.indexOf(s);
     const divId = 'sc-content-'+i;
     return '<div style="background:var(--w06);border:1px solid var(--w08);border-radius:var(--rs);margin-bottom:8px;overflow:hidden">'+
       '<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer" class="sc-toggle" data-target="'+divId+'">'+
