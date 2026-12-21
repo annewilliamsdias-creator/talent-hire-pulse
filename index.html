@@ -986,6 +986,8 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
 <div class="field"><label>Current Company <span class="req" id="nCoReq"></span></label><input type="text" id="nCo" placeholder="Employer"></div>
 <div class="field"><label>Current Designation <span class="req" id="nDeReq"></span></label><input type="text" id="nDe" placeholder="Job title"></div>
 <div class="field"><label>Reason for Leaving</label><input type="text" id="nReas" placeholder="Growth, salary..."></div>
+<div class="field"><label>Qualification</label><input type="text" id="nQual" placeholder="e.g. MBA (Finance)"></div>
+<div class="field"><label>LinkedIn</label><input type="text" id="nLink" placeholder="linkedin.com/in/…"></div>
 </div>
 <div class="sl2">💰 Salary</div>
 <div class="fg3">
@@ -1083,15 +1085,15 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
   <div class="atab" id="ait-manager" onclick="switchAnalyticsTab('manager')">👥 Manager Report</div>
 <div class="atab" id="ait-submit" onclick="switchAnalyticsTab('submit')">📤 Client Submission</div>
 </div>
-<div id="ai-insights">
+<div id="ai-filters">
 <!-- FILTERS -->
 <div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:var(--r);padding:14px 16px;margin-bottom:16px">
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
     <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--teal);display:flex;align-items:center;gap:6px">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-      REFINE INSIGHTS
+      FILTERS
     </div>
-    <div class="flex gap8">
+    <div class="flex gap8" id="df-actions">
       <button class="btn btn-ghost btn-sm" onclick="renderDash()">↺ Refresh</button>
       <button class="btn btn-ghost btn-sm" onclick="exportDashReport()">⬇ Excel</button>
       <button class="btn btn-t btn-sm" onclick="exportDashPDF()">⬇ PDF Report</button>
@@ -1100,7 +1102,7 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
     <div class="field" style="margin:0">
       <label style="color:var(--w60)">Period</label>
-      <select id="df-period" onchange="renderDash()">
+      <select id="df-period" onchange="dashFilterChanged()">
         <!-- 13 Aug 2026: default changed from "fy" to "all" — the FY default
              filtered on Last Updated On, which is blank/stale for some
              candidates, silently hiding them from every Insights chart/KPI
@@ -1115,37 +1117,37 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
     </div>
     <div class="field" style="margin:0">
       <label style="color:var(--w60)">Client</label>
-      <select id="df-client" onchange="renderDash()">
+      <select id="df-client" onchange="dashFilterChanged()">
         <option value="">All Clients</option>
       </select>
     </div>
     <div class="field" style="margin:0">
       <label style="color:var(--w60)">Role</label>
-      <select id="df-role" onchange="renderDash()">
+      <select id="df-role" onchange="dashFilterChanged()">
         <option value="">All Roles</option>
       </select>
     </div>
     <div class="field" style="margin:0">
       <label style="color:var(--w60)">Department</label>
-      <select id="df-dept" onchange="renderDash()">
+      <select id="df-dept" onchange="dashFilterChanged()">
         <option value="">All Departments</option>
       </select>
     </div>
     <div class="field" style="margin:0">
       <label style="color:var(--w60)">Recruiter</label>
-      <select id="df-recruiter" onchange="renderDash()">
+      <select id="df-recruiter" onchange="dashFilterChanged()">
         <option value="">All Recruiters</option>
       </select>
     </div>
     <div class="field" style="margin:0">
       <label style="color:var(--w60)">Source</label>
-      <select id="df-source" onchange="renderDash()">
+      <select id="df-source" onchange="dashFilterChanged()">
         <option value="">All Sources</option>
       </select>
     </div>
     <div class="field" style="margin:0">
       <label style="color:var(--w60)">Candidate Scope</label>
-      <select id="df-scope" onchange="renderDash()">
+      <select id="df-scope" onchange="dashFilterChanged()">
         <option value="all">All Candidates</option>
         <option value="active">Active Candidates</option>
         <option value="terminal">Inactive / Terminal</option>
@@ -1153,15 +1155,17 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
     </div>
     <div class="field" style="margin:0;display:none" id="df-from-wrap">
       <label style="color:var(--w60)">From</label>
-      <input type="date" id="df-from" onchange="renderDash()">
+      <input type="date" id="df-from" onchange="dashFilterChanged()">
     </div>
     <div class="field" style="margin:0;display:none" id="df-to-wrap">
       <label style="color:var(--w60)">To</label>
-      <input type="date" id="df-to" onchange="renderDash()">
+      <input type="date" id="df-to" onchange="dashFilterChanged()">
     </div>
   </div>
 </div>
+</div>
 
+<div id="ai-insights">
 <!-- KPI ROW -->
 <div class="kpi-row">
   <div class="kpi" style="cursor:pointer" onclick="goRecFiltered('all','')" title="View all records"><div class="kpi-num" id="kpi-total" style="color:var(--teal)">—</div><div class="kpi-lbl">TOTAL</div></div>
@@ -1244,11 +1248,12 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
 <div id="ai-submit" class="hidden light-scope">
 <div style="padding:14px 16px">
 <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
-<select id="cs-vac" onchange="csRenderRows()" style="min-width:320px;max-width:100%"></select>
+<select id="cs-vac" onchange="csRenderRows()" style="width:380px;max-width:100%"></select>
+<select id="cs-status" onchange="csRenderRows()" style="width:200px"></select>
 <button class="btn btn-ghost btn-sm" onclick="renderClientSubmission()">↺ Refresh</button>
 <button class="btn btn-t btn-sm" onclick="csDownload()" style="margin-left:auto">⬇ Download Excel</button>
 </div>
-<div style="font-size:11px;opacity:.75;margin-bottom:10px">Tick the candidates to send. Qualification and LinkedIn are saved to the candidate record when you download. Total Exp and Feedback changes apply to this file only.</div>
+<div style="font-size:11px;opacity:.75;margin-bottom:10px">The filters above apply here too. Tick the candidates to send. Qualification and LinkedIn are saved to the candidate record when you download. Total Exp and Feedback changes apply to this file only. A figure marked * comes from the interview form and has not been confirmed on the profile.</div>
 <div id="cs-rows"></div>
 </div>
 </div>
@@ -1356,6 +1361,8 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
 <div class="field"><label>Experience</label><input type="text" id="epExp"></div>
 <div class="field"><label>Notice Period</label><select id="epNot"><option value="">— Select —</option></select></div>
 <div class="field s2"><label>Reason for Leaving</label><input type="text" id="epReas"></div>
+<div class="field"><label>Qualification</label><input type="text" id="epQual" placeholder="e.g. MBA (Finance)"></div>
+<div class="field s2"><label>LinkedIn</label><input type="text" id="epLink" placeholder="linkedin.com/in/…"></div>
 </div>
 <div class="sl2">💰 Salary</div>
 <div class="fg3">
@@ -3582,7 +3589,7 @@ function goPanel(name){
   if(name==='adm')initAdmin();
   if(name==='home'){loadDash();prioMaybeAutoOpen();prioInboxStart();}
   if(name==='analytics'){
-    setTimeout(renderDash,200);
+    setTimeout(()=>{renderDash();const sub=document.getElementById('ai-submit');if(sub&&!sub.classList.contains('hidden'))renderClientSubmission();},200);
     const isAdmin = curRole==='Admin'||curRole==='Super Admin'||isTeamLead();
     const mgrTab = document.getElementById('ait-manager');
     if(mgrTab) mgrTab.style.display = isAdmin ? '' : 'none';
@@ -3999,7 +4006,7 @@ function onPosSel(){
     }
   }
 }
-function clearNew(){_screenPush=null;_screenPending=null;_poolPending=null;['nSD','nScD','nSrcD','nMob','nAlt','nEm','nLocD','nPLoc','nExp','nReas','nCo','nDe','nSPM','nSPA','nSBr','nESPM','nESBr','nSInc','nPosC','nVacC','nRem','nFU','nFUN','nNm'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});['nRec','nSrc','nLoc','nNot','nCli','nDept','nPos','nStat'].forEach(id=>{const el=document.getElementById(id);if(el)el.selectedIndex=0;});const fr=document.getElementById('nFr');if(fr){fr.checked=false;onFr(false);}document.getElementById('nSD').value=today();document.getElementById('nCodeBox').classList.add('hidden');showAlert('na','','');const rs=document.getElementById('nRec');if(rs){if(myRecName){for(const o of rs.options){if(o.value===myRecName){rs.value=o.value;break;}}rs.disabled=!!myRecName;}else{const rn=acct&&acct.name?acct.name.split(' ')[0]:'';for(const o of rs.options){if(o.value.toLowerCase()===rn.toLowerCase()){rs.value=o.value;break;}}rs.disabled=false;}}}
+function clearNew(){_screenPush=null;_screenPending=null;_poolPending=null;['nSD','nScD','nSrcD','nMob','nAlt','nEm','nLocD','nPLoc','nExp','nReas','nCo','nDe','nSPM','nSPA','nSBr','nESPM','nESBr','nSInc','nPosC','nVacC','nRem','nFU','nFUN','nNm','nQual','nLink'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});['nRec','nSrc','nLoc','nNot','nCli','nDept','nPos','nStat'].forEach(id=>{const el=document.getElementById(id);if(el)el.selectedIndex=0;});const fr=document.getElementById('nFr');if(fr){fr.checked=false;onFr(false);}document.getElementById('nSD').value=today();document.getElementById('nCodeBox').classList.add('hidden');showAlert('na','','');const rs=document.getElementById('nRec');if(rs){if(myRecName){for(const o of rs.options){if(o.value===myRecName){rs.value=o.value;break;}}rs.disabled=!!myRecName;}else{const rn=acct&&acct.name?acct.name.split(' ')[0]:'';for(const o of rs.options){if(o.value.toLowerCase()===rn.toLowerCase()){rs.value=o.value;break;}}rs.disabled=false;}}}
 // Shared candidate-creation core (4 Sep 2026) — factored out of submitNew()'s
 // old inline doAdd so the Admin "Approve" action on a Remap Request
 // (approveRemapRequest(), below) persists a candidate through the exact same
@@ -4075,6 +4082,10 @@ try{
   const idx=MD.indexOf(nr);if(idx>=0)MD.splice(idx,1);
   return{ok:false,error:e.message};
 }
+if(fv.qual||fv.linkedin){
+  try{await csSaveFields(nr,{qual:fv.qual||'',linkedin:fv.linkedin||''});}
+  catch(e){toast('err','Qualification / LinkedIn Not Saved',code+' was added, but these two could not be saved ('+e.message+'). Add them in Edit Profile.');}
+}
 // the candidate ID now exists in the List — only now is the screening row "Pushed to THP"
 if(fv.screenRow||fv.screenPush)await _screenedSaved(fv.screenRow,fv.screenPush&&fv.screenPush.resumeLink,code);
 if(fv.poolRow)await _poolSaved(fv.poolRow,code);
@@ -4115,7 +4126,7 @@ const pool=_poolPending&&_samePerson(_poolPending,nm,mob,em)?_poolPending:null;
 const captureFv=(prevCode)=>({nm,mob,em,sd,rec,cli,dept,src,loc,pos,fu,stat,fr,
   scd:gv('nScD'),srcd:gv('nSrcD'),locd:gv('nLocD'),ploc:gv('nPLoc'),alt:gv('nAlt'),
   exp:gv('nExp'),notice:gv('nNot'),co:gv('nCo'),de:gv('nDe'),reason:gv('nReas'),
-  spa:gv('nSPA'),espa:gv('nESPM'),vacC:gv('nVacC'),fun:gv('nFUN'),rem:gv('nRem'),
+  spa:gv('nSPA'),espa:gv('nESPM'),vacC:gv('nVacC'),fun:gv('nFUN'),rem:gv('nRem'),qual:gv('nQual'),linkedin:gv('nLink'),
   screenPush:otherScr?null:_screenPush||null,screenRow:scr?scr.id:'',poolRow:pool?pool.id:'',resumeLink:pool?pool.resumeLink:'',prevCode:prevCode||''});
 const doAdd=async(prevCode,afterCreate)=>{
 showLoad('Adding candidate...');
@@ -4887,7 +4898,7 @@ document.getElementById('epNm').textContent=r[C.name]||'Edit Profile';document.g
 // very first panel visit landing on Edit Profile with no options at all)
 // could leave a value unable to select/match here.
 fillDrops();
-const flds=[['epNm2',C.name],['epMob',C.contact],['epAlt',C.altContact],['epEm',C.email],['epAEm',C.altEmail],['epLoc',C.location],['epCo',C.company],['epDe',C.designation],['epExp',C.expYrs],['epNot',C.notice],['epReas',C.reason],['epSPM',C.salaryPM],['epSPA',C.salaryPA],['epESPM',C.expectedSalary],['epSBr',C.salaryBracket],['epCli',C.client],['epDept',C.dept],['epPos',C.position],['epRI',C.roleInterested],['epVC',C.vacCode],['epPLoc',C.postingLoc],['epRec',C.recruiter]];
+const flds=[['epQual',C.qualification],['epLink',C.linkedin],['epNm2',C.name],['epMob',C.contact],['epAlt',C.altContact],['epEm',C.email],['epAEm',C.altEmail],['epLoc',C.location],['epCo',C.company],['epDe',C.designation],['epExp',C.expYrs],['epNot',C.notice],['epReas',C.reason],['epSPM',C.salaryPM],['epSPA',C.salaryPA],['epESPM',C.expectedSalary],['epSBr',C.salaryBracket],['epCli',C.client],['epDept',C.dept],['epPos',C.position],['epRI',C.roleInterested],['epVC',C.vacCode],['epPLoc',C.postingLoc],['epRec',C.recruiter]];
 flds.forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.value=(r[key]!==undefined&&r[key]!==null)?String(r[key]):'';}); // Bug M fix: safe pre-fill
 // 8 Sep 2026: epPos is now a vacancy-backed dropdown (see epFillPosDrop()),
 // not free text — the generic pre-fill above can't select a matching
@@ -4927,12 +4938,28 @@ if(epIdx===-1)return;const r=MD[epIdx];if(leadReadOnly(r))return;
 const flds=[['epNm2',C.name,'Name'],['epMob',C.contact,'Mobile'],['epAlt',C.altContact,'Alt Mobile'],['epEm',C.email,'Email'],['epAEm',C.altEmail,'Alt Email'],['epLoc',C.location,'Location'],['epCo',C.company,'Company'],['epDe',C.designation,'Designation'],['epExp',C.expYrs,'Experience'],['epNot',C.notice,'Notice'],['epReas',C.reason,'Reason'],['epSPM',C.salaryPM,'Salary PM'],['epSPA',C.salaryPA,'Salary PA'],['epESPM',C.expectedSalary,'Expected Salary'],['epSBr',C.salaryBracket,'Salary Bracket'],['epCli',C.client,'Client'],['epDept',C.dept,'Dept'],['epPos',C.position,'Position'],['epRI',C.roleInterested,'Role Interested'],['epVC',C.vacCode,'Vacancy Code'],['epPLoc',C.postingLoc,'Location of Posting'],['epRec',C.recruiter,'Recruiter']];
 const changes=[];
 flds.forEach(([id,key,lbl])=>{const el=document.getElementById(id);if(!el)return;const nv=el.value.trim(),ov=String(r[key]||'').trim();if(nv!==ov){changes.push({key,lbl,old:ov,new:nv});r[key]=nv;}});
-if(!changes.length){showAlert('epSaveAlert','info','No changes detected.');return;}
+const extra={qual:gv('epQual'),linkedin:gv('epLink')};
+const extraChanges=[['qual',C.qualification,'Qualification'],['linkedin',C.linkedin,'LinkedIn']].filter(([k,col])=>extra[k]!==String(r[col]||'').trim()).map(([k,col,lbl])=>({lbl,old:String(r[col]||''),new:extra[k]}));
+if(!changes.length&&!extraChanges.length){showAlert('epSaveAlert','info','No changes detected.');return;}
 if(!r[C.name]){showAlert('epSaveAlert','err','Name cannot be empty.');return;}
 if(r[C.contact]&&!/^\d{10}$/.test(r[C.contact])){showAlert('epSaveAlert','err','Primary mobile must be 10 digits.');return;}
 r[C.updatedBy]=acct&&acct.name?acct.name:'';r[C.updatedOn]=today();
 const _clEP=changes.map(ch=>writeCL('Profile Edit',r[C.code],ch.lbl,ch.old,ch.new,r[C.name])).filter(Boolean);
 try{showLoad('Saving profile...');await xlPatchRow(r);if(_clEP.length)await xlAppendRows('Change Log',_clEP);hideLoad();hideSyncBanner();}catch(e){hideLoad();showAlert('epSaveAlert','err','Save failed: '+e.message+'. Changes were NOT written to SharePoint. Please try again.');return;}
+if(extraChanges.length){
+  try{
+    await csSaveFields(r,extra);
+    const cl=extraChanges.map(ch=>writeCL('Profile Edit',r[C.code],ch.lbl,ch.old,ch.new,r[C.name])).filter(Boolean);
+    if(cl.length)await xlAppendRows('Change Log',cl);
+    changes.push(...extraChanges);
+  }catch(e){toast('err','Qualification / LinkedIn Not Saved',e.message+'. Other changes were saved.');}
+}
+// a salary or notice edited here is newer than what the interview form says
+const evc=igEvalData[r[C.code]];
+if(evc&&evc.notes){
+  const pairs={};CTC_ITEMS.forEach(it=>{const typed=String(evc.notes[it.cq]||'').trim();if(typed&&changes.some(c=>c.key===C[it.key]))pairs[it.cq]=typed;});
+  if(Object.keys(pairs).length)ctcMarkChecked(r[C.code],pairs);
+}
 showAlert('epSaveAlert','ok','✅ '+changes.length+' field(s) updated for '+r[C.name]);renderRec();toast('ok','Profile Updated',changes.length+' changes saved');
   // Clear form
   document.getElementById('epForm').classList.add('hidden');
@@ -6280,7 +6307,7 @@ function toast(type,title,sub){
   toastClearAllRefresh();
 }
 function showAlert(id,type,msg){const el=document.getElementById(id);if(!el)return;if(!type||!msg){el.innerHTML='';return;}el.innerHTML='<div class="alert alert-'+type+'">'+msg+'</div>';setTimeout(()=>{if(el)el.innerHTML=''},6000);}
-function showModal(title,msg,rec,btns,wide){document.getElementById('modal-title').textContent=title;const mp=document.getElementById('modal-msg');if(mp)mp.innerHTML=msg;const mr=document.getElementById('modal-rec');if(mr)mr.innerHTML=rec||'';const mb=document.getElementById('modal-btns');if(mb)mb.innerHTML=btns||'';const mc=document.getElementById('mc');if(mc){mc.classList.toggle('mc-wide',!!wide);mc.classList.remove('mc-xwide');}if(mr)mr.className='mc-rec';document.getElementById('modal').classList.add('show');}
+function showModal(title,msg,rec,btns,wide){document.getElementById('modal-title').textContent=title;const mp=document.getElementById('modal-msg');if(mp)mp.innerHTML=msg;const mr=document.getElementById('modal-rec');if(mr)mr.innerHTML=rec||'';const mb=document.getElementById('modal-btns');if(mb)mb.innerHTML=btns||'';const mc=document.getElementById('mc');if(mc){mc.classList.toggle('mc-wide',!!wide);mc.classList.remove('mc-xwide');}if(mr)mr.className='mc-rec';const md=document.getElementById('modal'),ig=document.getElementById('ig-overlay');md.style.zIndex=ig&&ig.style.display!=='none'?'2200':'';md.classList.add('show');}
 function closeModal(){document.getElementById('modal').classList.remove('show');}
 function copyCode(){const code=document.getElementById('nCodeVal').textContent;navigator.clipboard.writeText(code).then(()=>toast('ok','Copied!',code));}
 
@@ -10543,6 +10570,9 @@ function switchAnalyticsTab(tab){
   const cEl=document.getElementById('ef-compare'); if(cEl)cEl.classList.toggle('hidden',tab!=='manager');
   const sEl=document.getElementById('ai-submit'); if(sEl)sEl.classList.toggle('hidden',tab!=='submit');
   if(tab==='manager') renderEffortComparison();
+  const fEl=document.getElementById('ai-filters');if(fEl)fEl.classList.toggle('hidden',tab==='manager');
+  const aEl=document.getElementById('df-actions');if(aEl)aEl.style.display=tab==='submit'?'none':'';
+  if(tab==='insights') renderDash();
   if(tab==='submit') renderClientSubmission();
 }
 
@@ -10552,7 +10582,15 @@ function switchAnalyticsTab(tab){
 const CS_HEADERS=['Sr. No','Position Name','Candidate Name','Contact Number','Email ID','Current Location','Total Exp','Current CTC','Expected CTC','Notice Period','Qualification','LinkedIn','Feedback'];
 const csDraft={};   // what the recruiter has typed or ticked, by candidate code — survives a re-render
 // Same visibility as Records: a recruiter sees their own, a Team Lead theirs and the team's
-function csScope(){return MD.filter(r=>r[C.vacCode]&&(isTeamLead()?teamNames().includes(r[C.recruiter]):myRecName?r[C.recruiter]===myRecName:true));}
+// recruiters and Team Leads submit only their own / their team's candidates
+function csMine(r){return isTeamLead()?teamNames().includes(r[C.recruiter]):myRecName?r[C.recruiter]===myRecName:true;}
+// the Insights filters, then this tab's Vacancy and Status
+function csBase(){fillDashFilters();return filterData(getDashDates()).filter(csMine);}
+let csShown=[];
+function dashFilterChanged(){
+  const sub=document.getElementById('ai-submit');
+  if(sub&&!sub.classList.contains('hidden')){getDashDates();renderClientSubmission();}else renderDash();
+}
 function csAttr(v){return escHtml(String(v==null?'':v)).replace(/"/g,'&quot;');}
 function csEval(r){return igEvalData[r[C.code]]||null;}
 // Short interview summary. A recruiter interview overrides the AI video interview;
@@ -10566,38 +10604,58 @@ function csFeedback(r){
   catch(e){console.warn('csFeedback: unreadable video interview data for',r[C.code],e.message);return '';}
 }
 // One candidate's row: the record first, the interview's closing answers where the record is blank
+// The interview form's answer until the recruiter has decided on it against the
+// profile; after that the profile is the newer figure.
+function csLatest(ev,cq,onProfile){
+  const typed=String((ev&&ev.notes&&ev.notes[cq])||'').trim();
+  const checked=typed&&ev.profileChecked&&ev.profileChecked[cq]===typed;
+  if(typed&&!checked){
+    const val=cq==='cq2'?(matchNoticePeriod(typed)||typed):parseAnnualSalary(typed);
+    const same=val!==null&&String(val)===String(onProfile||'');
+    return {v:val===null?typed:val,form:!same};
+  }
+  return {v:onProfile||typed,form:!onProfile&&!!typed};
+}
 function csRow(r){
-  const d=csDraft[r[C.code]]||{},ev=csEval(r),n=(ev&&ev.notes)||{},v=vacOf(r[C.vacCode]);
+  const d=csDraft[r[C.code]]||{},ev=csEval(r),v=vacOf(r[C.vacCode]);
+  const cur=csLatest(ev,'cq0',r[C.salaryPA]||r[C.finalSalary]),exp=csLatest(ev,'cq1',r[C.expectedSalary]),ntc=csLatest(ev,'cq2',r[C.notice]);
   const pick=(k,fallback)=>d[k]!==undefined?d[k]:fallback;
   return {
     position:(v&&v['Designation'])||r[C.position]||'',name:r[C.name]||'',contact:r[C.contact]||'',
     email:r[C.email]||'',location:r[C.location]||'',exp:pick('exp',r[C.expYrs]||''),
-    current:r[C.salaryPA]||r[C.finalSalary]||n.cq0||'',expected:r[C.expectedSalary]||n.cq1||'',
-    notice:r[C.notice]||n.cq2||'',qual:pick('qual',r[C.qualification]||''),
+    current:cur.v,expected:exp.v,notice:ntc.v,star:{current:cur.form,expected:exp.form,notice:ntc.form},qual:pick('qual',r[C.qualification]||''),
     linkedin:pick('linkedin',r[C.linkedin]||''),feedback:pick('feedback',csFeedback(r)),tick:!!d.tick};
 }
 function renderClientSubmission(){
-  const sel=document.getElementById('cs-vac');if(!sel)return;
-  const count={};csScope().forEach(r=>{count[r[C.vacCode]]=(count[r[C.vacCode]]||0)+1;});
-  const keep=sel.value;
-  sel.innerHTML='<option value="">Select a vacancy…</option>'+Object.keys(count).sort().reverse().map(code=>{
-    const v=vacOf(code),first=MD.find(r=>r[C.vacCode]===code)||{};
+  const sel=document.getElementById('cs-vac'),st=document.getElementById('cs-status');if(!sel||!st)return;
+  const base=csBase(),count={},stats={};
+  base.forEach(r=>{if(r[C.vacCode])count[r[C.vacCode]]=(count[r[C.vacCode]]||0)+1;if(r[C.status])stats[r[C.status]]=(stats[r[C.status]]||0)+1;});
+  const keepV=sel.value,keepS=st.value;
+  sel.innerHTML='<option value="">All vacancies</option>'+Object.keys(count).sort().reverse().map(code=>{
+    const v=vacOf(code),first=base.find(r=>r[C.vacCode]===code)||{};
     const label=[code,v&&v['Designation'],(v&&v['Company'])||first[C.client]].filter(Boolean).join(' — ');
     return '<option value="'+csAttr(code)+'">'+escHtml(label)+' ('+count[code]+')</option>';}).join('');
-  if(count[keep])sel.value=keep;
+  st.innerHTML='<option value="">All statuses</option>'+Object.keys(stats).sort().map(x=>'<option value="'+csAttr(x)+'">'+escHtml(x)+' ('+stats[x]+')</option>').join('');
+  if(count[keepV])sel.value=keepV;
+  if(stats[keepS])st.value=keepS;
   csRenderRows();
 }
 function csRenderRows(){
-  const box=document.getElementById('cs-rows'),vac=document.getElementById('cs-vac').value;if(!box)return;
-  if(!vac){box.innerHTML='<div style="font-size:12px;opacity:.7;padding:8px 0">Select a vacancy to see its candidates.</div>';return;}
+  const box=document.getElementById('cs-rows');if(!box)return;
+  const vac=document.getElementById('cs-vac').value,status=document.getElementById('cs-status').value;
+  const all=csBase().filter(r=>(!vac||r[C.vacCode]===vac)&&(!status||r[C.status]===status))
+    .sort((a,b)=>String(b[C.updatedOn]||'').localeCompare(String(a[C.updatedOn]||'')));
+  csShown=all.slice(0,200);
+  if(!all.length){box.innerHTML='<div style="font-size:12px;opacity:.7;padding:8px 0">No candidates match these filters.</div>';return;}
+  const count='<div style="font-size:11px;opacity:.75;margin-bottom:6px">'+all.length+' candidate(s)'+(all.length>csShown.length?' — showing the '+csShown.length+' most recently updated; narrow the filters to see the rest':'')+'</div>';
   const field=(code,k,val,ph,w)=>'<input type="text" data-code="'+csAttr(code)+'" data-k="'+k+'" value="'+csAttr(val)+'" placeholder="'+ph+'" oninput="csEdit(this)" style="width:'+w+'">';
-  box.innerHTML='<div class="tw"><table><thead><tr><th><input type="checkbox" onchange="csTickAll(this.checked)" title="Tick all"></th><th>Candidate</th><th>From the record</th><th>Total Exp</th><th>Qualification</th><th>LinkedIn</th><th>Feedback</th></tr></thead><tbody>'+
-  csScope().filter(r=>r[C.vacCode]===vac).map(r=>{
+  box.innerHTML=count+'<div class="tw"><table><thead><tr><th><input type="checkbox" onchange="csTickAll(this.checked)" title="Tick all"></th><th>Candidate</th><th>Details</th><th>Total Exp</th><th>Qualification</th><th>LinkedIn</th><th>Feedback</th></tr></thead><tbody>'+
+  csShown.map(r=>{
     const code=r[C.code],x=csRow(r);
     const missing=[['Phone',x.contact],['Email',x.email],['Location',x.location],['Current CTC',x.current],['Expected CTC',x.expected],['Notice',x.notice]].filter(m=>!m[1]).map(m=>m[0]);
     return '<tr style="vertical-align:top"><td><input type="checkbox" class="cs-tick" data-code="'+csAttr(code)+'" data-k="tick"'+(x.tick?' checked':'')+' onchange="csEdit(this)"></td>'+
-      '<td><strong>'+escHtml(x.name)+'</strong><div style="font-size:10px;opacity:.7">'+escHtml(r[C.status]||'')+'<br>'+escHtml(code)+'</div></td>'+
-      '<td style="font-size:11px;line-height:1.6">'+escHtml([x.contact,x.email,x.location].filter(Boolean).join(' · '))+'<br>CTC: '+escHtml(String(x.current||'—'))+' → '+escHtml(String(x.expected||'—'))+'<br>Notice: '+escHtml(x.notice||'—')+
+      '<td><strong>'+escHtml(x.name)+'</strong><div style="font-size:10px;opacity:.7">'+escHtml(x.position)+'<br>'+escHtml(r[C.client]||'')+'<br>'+escHtml(r[C.status]||'')+'<br>'+escHtml(code)+'</div></td>'+
+      '<td style="font-size:11px;line-height:1.6">'+escHtml([x.contact,x.email,x.location].filter(Boolean).join(' · '))+'<br>CTC: '+escHtml(String(x.current||'—'))+(x.star.current?'*':'')+' → '+escHtml(String(x.expected||'—'))+(x.star.expected?'*':'')+'<br>Notice: '+escHtml(x.notice||'—')+(x.star.notice?'*':'')+
       (missing.length?'<br><span style="color:#E9982B">Missing: '+missing.join(', ')+'</span>':'')+'</td>'+
       '<td>'+field(code,'exp',x.exp,'Years','80px')+'</td><td>'+field(code,'qual',x.qual,'e.g. MBA','130px')+'</td><td>'+field(code,'linkedin',x.linkedin,'linkedin.com/in/…','150px')+'</td>'+
       '<td><textarea data-code="'+csAttr(code)+'" data-k="feedback" oninput="csEdit(this)" rows="4" style="width:260px" placeholder="Short interview summary">'+escHtml(x.feedback)+'</textarea></td></tr>';
@@ -10617,11 +10675,24 @@ async function csSaveFields(r,x){
   if('LinkedIn' in fields)r[C.linkedin]=fields.LinkedIn;
 }
 function csMoney(v){const t=String(v).replace(/[₹,\s]/g,'');return t&&!isNaN(t)?Number(t):v;}
-async function csDownload(){
-  const vac=document.getElementById('cs-vac').value;
-  if(!vac){toast('warn','Select a Vacancy','Choose the vacancy this submission is for.');return;}
-  const picked=csScope().filter(r=>r[C.vacCode]===vac&&csDraft[r[C.code]]&&csDraft[r[C.code]].tick);
+function csPicked(){return csShown.filter(r=>csDraft[r[C.code]]&&csDraft[r[C.code]].tick);}
+function csClientOf(r){return (vacOf(r[C.vacCode])||{})['Company']||r[C.client]||'';}
+function csDownload(){
+  const picked=csPicked();
   if(!picked.length){toast('warn','No Candidates Ticked','Tick the candidates to send to the client.');return;}
+  const hidden=Object.keys(csDraft).filter(code=>csDraft[code].tick&&!picked.some(r=>r[C.code]===code)).length;
+  if(hidden)toast('info','Ticked but Not Shown',hidden+' ticked candidate(s) are hidden by the filters and are not in this file.');
+  const clients=[...new Set(picked.map(csClientOf))];
+  if(clients.length>1){
+    showModal('More than one client','The ticked candidates belong to different clients. A file sent to one client would show another client\'s candidates.',
+      clients.map(c=>escHtml(c||'(no client)')+' — '+picked.filter(r=>csClientOf(r)===c).length).join('<br>'),
+      '<button class="btn btn-ghost btn-sm" onclick="closeModal()">Cancel</button><button class="btn btn-t btn-sm" onclick="closeModal();csBuildFile()">Download anyway</button>');
+    return;
+  }
+  csBuildFile();
+}
+async function csBuildFile(){
+  const picked=csPicked();if(!picked.length)return;
   const rows=picked.map(r=>({r,x:csRow(r)}));
   showLoad('Preparing the client file...');
   let failed=0,why='';
@@ -10635,8 +10706,9 @@ async function csDownload(){
   ws['!cols']=[6,28,24,16,28,18,12,14,14,14,20,36,70].map(wch=>({wch}));
   for(let i=1;i<aoa.length;i++)['H','I'].forEach(col=>{const cell=ws[col+(i+1)];if(cell&&cell.t==='n')cell.z='#,##,##0';});
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Candidates');
-  const client=String((vacOf(vac)||{})['Company']||picked[0][C.client]||'Client').replace(/[^A-Za-z0-9]+/g,'_');
-  XLSX.writeFile(wb,'Client_Submission_'+client+'_'+vac.replace(/[^A-Za-z0-9]+/g,'_')+'_'+today()+'.xlsx');
+  const clients=[...new Set(picked.map(csClientOf))],vacs=[...new Set(picked.map(r=>r[C.vacCode]||''))];
+  const part=v=>String(v).replace(/[^A-Za-z0-9]+/g,'_');
+  XLSX.writeFile(wb,['Client_Submission',part(clients.length===1?clients[0]||'Client':'Multiple_Clients'),vacs.length===1&&vacs[0]?part(vacs[0]):'',today()].filter(Boolean).join('_')+'.xlsx');
   if(failed)toast('err','Qualification / LinkedIn Not Saved','The file downloaded, but '+failed+' record(s) could not be updated ('+why+'). Check the Candidates List has columns named Qualification and LinkedIn.');
   else toast('ok','Downloaded',picked.length+' candidate(s) in the client file');
 }
@@ -13114,7 +13186,7 @@ function igRenderPage() {
     const content = getCommonRepo(4);
     // Auto-populate from candidate profile when answer not yet saved
     const cqDefaults = [
-      r[C.salaryPM] ? '₹'+r[C.salaryPM]+'/month' : '',
+      (parseFloat(r[C.salaryPA])||parseFloat(r[C.salaryPM])) ? '₹'+(parseFloat(r[C.salaryPA])||Math.round(parseFloat(r[C.salaryPM])*12))+'/annum' : '',
       r[C.expectedSalary] ? '₹'+r[C.expectedSalary]+'/annum' : '',
       r[C.notice] || '',
       '', // Notice negotiable - leave for recruiter
@@ -13372,6 +13444,127 @@ function igSaveSummary(el){
   igEvalData[code].summary=el.value;
 }
 
+// Salary and notice typed on the evaluation form are compared with the profile
+// when the evaluation is saved; the recruiter confirms before the profile changes.
+const CTC_ITEMS=[{cq:'cq0',label:'Current CTC (₹ per year)',key:'salaryPA',money:true},{cq:'cq1',label:'Expected CTC (₹ per year)',key:'expectedSalary',money:true},{cq:'cq2',label:'Notice period',key:'notice'}];
+let ctcReview=null;
+// A typed salary as rupees per year. null whenever it could mean more than one thing.
+function parseAnnualSalary(text){
+  const t=String(text||'').toLowerCase().replace(/₹|\binr\b|\brs\b\.?/g,' ').trim();
+  if(!t||/%|\$|in[\s-]*hand|take[\s-]*home|\bnet\b|usd|aed|eur/.test(t))return null;
+  const nums=t.match(/\d[\d,]*(\.\d+)?/g);
+  if(!nums||nums.length!==1)return null;
+  const val=parseFloat(nums[0].replace(/,/g,''));
+  const after=t.slice(t.indexOf(nums[0])+nums[0].length);
+  const monthly=/per\s*month|\/\s*mo(nth)?\b|monthly|a month|\bp\.?\s?m\b/.test(t);
+  let mult=1;
+  if(/^\s*(crores?|crs?)\b/.test(after))mult=1e7;
+  else if(/^\s*(lpa|lakhs?|lacs?|lp|l)\b/.test(after))mult=1e5;
+  else if(/^\s*(k|thousand)\b/.test(after))mult=1e3;
+  else if(monthly?val<5000:val<100000)return null;
+  const pa=val*mult*(monthly?12:1);
+  return pa>=50000&&pa<=5e7?Math.round(pa):null;
+}
+// A typed notice period as one of the master values, else ''.
+function matchNoticePeriod(text){
+  const t=String(text||'').toLowerCase().trim();if(!t)return'';
+  const list=mA('noticePeriods');
+  const exact=list.find(n=>n.toLowerCase()===t);if(exact)return exact;
+  if(/\bnot\b|\d\s*(-|–|to)\s*\d/.test(t))return'';
+  const words={one:1,two:2,three:3};
+  const spans=[...t.matchAll(/(\d+|one|two|three)\s*(days?|weeks?|months?)/g)].map(m=>(words[m[1]]||Number(m[1]))*(m[2][0]==='m'?30:m[2][0]==='w'?7:1));
+  const daysOf=n=>{const m=n.toLowerCase().match(/^(\d+)\s*days?$/);return m?Number(m[1]):null;};
+  if(spans.some(d=>!list.some(n=>daysOf(n)===d)))return'';
+  const hit=list.filter(n=>daysOf(n)!==null?spans.includes(daysOf(n)):t.includes(n.toLowerCase()));
+  return hit.length===1?hit[0]:'';
+}
+// Answers that differ from the profile. Ones that already agree are marked checked.
+function ctcReviewItems(r,ev){
+  if(!ev||!ev.notes)return[];
+  const checked=ev.profileChecked=Object.assign({},ev.profileChecked);
+  const out=[];
+  CTC_ITEMS.forEach(it=>{
+    const typed=String(ev.notes[it.cq]||'').trim();if(!typed||checked[it.cq]===typed)return;
+    const old=String(r[C[it.key]]||'');
+    let val,same;
+    if(it.money){val=parseAnnualSalary(typed);same=val!==null&&Math.abs(val-(parseFloat(old)||0))<100;}
+    else{val=matchNoticePeriod(typed);same=val?val===old:typed.toLowerCase()===old.toLowerCase();}
+    if(same)checked[it.cq]=typed;else out.push(Object.assign({},it,{typed,old,val:val===null?'':val}));
+  });
+  return out;
+}
+function ctcRupees(v){const n=parseFloat(v);return n?'₹'+n.toLocaleString('en-IN'):'—';}
+function ctcShowReview(code,items,saved){
+  const r=MD.find(x=>x[C.code]===code);if(!r)return;
+  ctcReview={code,items,saved};
+  const rows=items.map(it=>{
+    const tick='<input type="checkbox" style="width:auto;margin:0;flex:none" id="ctc-tick-'+it.cq+'"'+(it.val!==''?' checked':'')+'>';
+    const onEdit="document.getElementById('ctc-tick-"+it.cq+"').checked=true";
+    const input=it.money
+      ?'<input type="number" id="ctc-val-'+it.cq+'" value="'+it.val+'" placeholder="Type the yearly amount in rupees" oninput="'+onEdit+";document.getElementById('ctc-read-"+it.cq+"').textContent=ctcRupees(this.value)\" style=\"width:230px\"> <span id=\"ctc-read-"+it.cq+'">'+(it.val!==''?ctcRupees(it.val):'')+'</span>'
+      :'<select id="ctc-val-'+it.cq+'" onchange="'+onEdit+'" style="width:230px"><option value="">— Select —</option>'+mA('noticePeriods').map(n=>'<option'+(n===it.val?' selected':'')+'>'+escHtml(n)+'</option>').join('')+'</select>';
+    return '<div style="text-align:left;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)"><div style="display:flex;gap:8px;align-items:center;font-weight:700;font-size:13px">'+tick+'<span>'+it.label+'</span></div>'+
+      '<div style="font-size:12px;opacity:.75;margin:4px 0 6px">On the form: “'+escHtml(it.typed)+'” · On the profile: '+(it.money?ctcRupees(it.old):escHtml(it.old||'—'))+'</div>'+input+'</div>';
+  }).join('');
+  showModal('Update the profile? — '+r[C.name],'The evaluation is saved. These answers differ from the candidate profile. Check the figures; only ticked lines are updated.',rows,
+    '<button class="btn btn-ghost btn-sm" onclick="ctcKeep()">Keep profile as it is</button><button class="btn btn-t btn-sm" onclick="ctcApply()">Update profile</button>');
+}
+// Records that the recruiter has decided on these answers: a second copy of the
+// evaluation, left out of the history list.
+function ctcMarkChecked(code,pairs,after){
+  const ev=igEvalData[code];if(!ev)return Promise.resolve();
+  ev.profileChecked=Object.assign({},ev.profileChecked,pairs);
+  const data=Object.assign({},ev,{otterNotes:'',profileSyncOnly:true});
+  const row=[code,acct&&acct.username?acct.username:'',new Date().toISOString(),JSON.stringify(data)];
+  return Promise.resolve(after).then(()=>xlAppendRows('Evaluations',[row])).catch(e=>{
+    console.warn('ctcMarkChecked',code,e.message);
+    toast('err','Choice Not Recorded','Your choice on salary / notice could not be recorded ('+e.message+'). Save the evaluation again.');
+  });
+}
+function ctcDone(){
+  const pairs={};ctcReview.items.forEach(it=>{pairs[it.cq]=it.typed;});
+  ctcMarkChecked(ctcReview.code,pairs,ctcReview.saved);
+  ctcReview=null;closeModal();
+}
+function ctcKeep(){if(ctcReview)ctcDone();}
+async function ctcApply(){
+  if(!ctcReview)return;
+  const r=MD.find(x=>x[C.code]===ctcReview.code);if(!r){toast('err','Not Found','Candidate not found.');return;}
+  const picked=[];
+  for(const it of ctcReview.items){
+    if(!document.getElementById('ctc-tick-'+it.cq).checked)continue;
+    const v=String(document.getElementById('ctc-val-'+it.cq).value||'').trim();
+    if(it.money&&!(Number(v)>=50000)){toast('warn','Check the Amount',it.label+': type the full yearly amount in rupees, for example 800000, or untick the line.');return;}
+    if(!it.money&&!v){toast('warn','Pick a Notice Period','Choose a notice period, or untick the line.');return;}
+    picked.push({it,v});
+  }
+  if(!picked.length){ctcDone();return;}
+  const before=Object.assign({},r),changes=[];
+  picked.forEach(({it,v})=>{
+    const col=C[it.key],old=String(r[col]||'');
+    if(it.money){
+      const n=Math.round(Number(v));r[col]=String(n);
+      if(it.key==='salaryPA'){r[C.salaryPM]=String(Math.round(n/12));r[C.finalSalary]=String(n);r[C.salaryBracket]=bkt(n);}
+      else r[C.expectedBracket]=bkt(n);
+    }else r[col]=v;
+    if(String(r[col])!==old)changes.push({lbl:it.label,old,new:String(r[col])});
+  });
+  const pa=parseFloat(r[C.salaryPA])||0,epa=parseFloat(r[C.expectedSalary])||0;
+  if(pa>0&&epa>0)r[C.salaryIncrease]=((epa-pa)/pa*100>=0?'+':'')+((epa-pa)/pa*100).toFixed(1)+'%';
+  r[C.updatedBy]=acct&&acct.name?acct.name:'';r[C.updatedOn]=today();
+  showLoad('Updating profile...');
+  try{await xlPatchRow(r);}
+  catch(e){Object.assign(r,before);hideLoad();toast('err','Profile Not Updated',e.message+'. The evaluation itself is saved.');return;}
+  const name=r[C.name],code=r[C.code];
+  ctcDone();
+  try{
+    const cl=changes.map(c=>writeCL('Eval Profile Update',code,c.lbl,c.old,c.new,name)).filter(Boolean);
+    if(cl.length)await xlAppendRows('Change Log',cl);
+  }catch(e){toast('err','Change Log','The profile was updated, but the change could not be logged: '+e.message);}
+  hideLoad();
+  toast('ok','Profile Updated',name+': '+changes.length+' field(s) updated');
+  renderRec();refreshCandSurfaces(code);
+}
 function igSaveEval() {
   if(igCandIdx<0) return;
   const r=MD[igCandIdx]; const code=r[C.code]||'unknown';
@@ -13392,7 +13585,9 @@ function igSaveEval() {
   // significance signature below (which needs to detect "transcript notes
   // changed this round" for EOD's Interviews Conducted count) still reads
   // the real live value, not this stripped copy.
+  const review=leadReadOnly(r)?[]:ctcReviewItems(r,igEvalData[code]);
   const persistData=Object.assign({},igEvalData[code],{otterNotes:''});
+  delete persistData.profileSyncOnly;
   const dataJson=JSON.stringify(persistData);
   // Only classify this as a new "Interview" for EOD's Interviews Conducted
   // count when Role Questions scoring or Otter meeting notes actually changed
@@ -13403,10 +13598,11 @@ function igSaveEval() {
   const isSignificant=!igEvalBaseline[code]||igEvalBaseline[code]!==sig;
   const _clEval=writeCL(isSignificant?'Interview Eval Saved':'Eval Notes Updated',code,'Evaluation','','',r[C.name]);
   igEvalBaseline[code]=sig;
-  xlAppendRows('Evaluations',[[code,recruiter,ts,dataJson]])
+  const saved=xlAppendRows('Evaluations',[[code,recruiter,ts,dataJson]])
     .then(()=>{if(_clEval)return xlAppendRows('Change Log',[_clEval]);})
     .catch(e=>console.warn('igSaveEval append',e.message));
   toast('ok','Saved','Interview evaluation saved.');
+  if(review.length)ctcShowReview(code,review,saved);
 }
 
 // 22 Aug 2026 (v7.11): audit trail for manual evaluations. igSaveEval() above
@@ -13421,7 +13617,7 @@ async function fetchEvaluationHistory(code){
     await refreshToken();
     const used=await graphGet(`/sites/${siteId}/drive/items/${fileId}/workbook/worksheets('Evaluations')/usedRange(valuesOnly=true)`);
     const rows=(used&&used.values)?used.values.slice(1).filter(r=>r[0]===code):[];
-    return rows.map(r=>{let d={};try{d=r[3]?JSON.parse(r[3]):{};}catch(e){}return{recruiter:r[1],ts:r[2],data:d};});
+    return rows.map(r=>{let d={};try{d=r[3]?JSON.parse(r[3]):{};}catch(e){}return{recruiter:r[1],ts:r[2],data:d};}).filter(x=>!x.data.profileSyncOnly);
   }catch(e){
     console.warn('fetchEvaluationHistory failed:',e.message);
     return null;
@@ -13674,7 +13870,7 @@ DEPARTMENT: ${r[C.dept]||'—'}
 LOCATION: ${r[C.location]||'—'}
 EXPERIENCE: ${r[C.exp]||'—'}
 CURRENT COMPANY: ${r[C.company]||'—'}
-CURRENT SALARY: ${ev.notes&&ev.notes.cq0?ev.notes.cq0:r[C.salary]||'—'}
+CURRENT SALARY: ${ev.notes&&ev.notes.cq0?ev.notes.cq0:(r[C.salaryPA]?'₹'+r[C.salaryPA]+'/annum':'—')}
 EXPECTED SALARY: ${igExpectedSalary(r,ev)||'—'}
 NOTICE PERIOD: ${ev.notes&&ev.notes.cq2?ev.notes.cq2:r[C.notice]||'—'}
 REASON FOR CHANGE: ${igReasonForChange(r,ev)||'—'}
@@ -13903,6 +14099,50 @@ async function uploadResumeToSharePoint(file){
   const item=await resp.json();
   return item.webUrl;
 }
+function cleanLinkedIn(v){const s=String(v||'').trim();return /linkedin\.com\//i.test(s)?s:'';}
+// Written on their own so that missing columns never cost the score or source.
+let _screenedExtraWarned=false;
+async function saveScreenedExtras(spItemId,q){
+  const f={};if(q.qualification)f.Qualification=q.qualification;if(q.linkedin)f.LinkedIn=q.linkedin;
+  if(!spItemId||!Object.keys(f).length)return;
+  try{
+    await refreshToken();
+    const res=await fetch(GRAPH+'/sites/'+siteId+'/lists/'+RESUME_SCREENED_LIST_ID+'/items/'+spItemId+'/fields',{method:'PATCH',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(f)});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+  }catch(e){
+    console.warn('ResumeScreened qualification/LinkedIn not saved:',e.message);
+    if(!_screenedExtraWarned){_screenedExtraWarned=true;toast('warn','Screening List','Qualification / LinkedIn were not saved on the screening row — add Qualification and LinkedIn columns (single line of text) to the ResumeScreened list.');}
+  }
+}
+// An uploaded resume fills Qualification and LinkedIn where they are blank, never over a value.
+async function fillExtrasFromResume(code,file){
+  let r=MD.find(x=>x[C.code]===code);
+  if(!r||(r[C.qualification]&&r[C.linkedin]))return;
+  const sorry=why=>toast('warn','Qualification / LinkedIn Not Filled',why+' Add them in Edit Profile if needed.');
+  try{
+    if(!getAIKey()){sorry('No AI key is configured.');return;}
+    const content=await extractResumeContent(file);
+    if(content.kind==='text'&&!content.text){sorry('No text could be read from this resume.');return;}
+    const ask='From this resume, give the highest qualification as written (e.g. "MBA (Finance)") and the LinkedIn profile address only if it is written in the resume. Use "" for either if not stated — never invent. Respond with ONLY valid JSON: {"qualification":"<string>","linkedin":"<string>"}';
+    const messageContent=content.kind==='image'?[{type:'image',source:{type:'base64',media_type:content.mediaType,data:content.base64}},{type:'text',text:ask}]
+      :content.kind==='pdf'?[{type:'document',source:{type:'base64',media_type:'application/pdf',data:content.base64}},{type:'text',text:ask}]
+      :ask+'\n\nRESUME TEXT:\n'+content.text.slice(0,12000);
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':getAIKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:200,messages:[{role:'user',content:messageContent}]})});
+    if(!resp.ok)throw new Error('API error '+resp.status);
+    const data=await resp.json();
+    const found=parseAIJsonResponse(data.content&&data.content[0]&&data.content[0].text||'');
+    r=MD.find(x=>x[C.code]===code);if(!r)return;
+    const had={qual:r[C.qualification]||'',linkedin:r[C.linkedin]||''};
+    const x={qual:had.qual||String(found.qualification||'').trim(),linkedin:had.linkedin||cleanLinkedIn(found.linkedin)};
+    if(x.qual===had.qual&&x.linkedin===had.linkedin){toast('info','Resume Read','No qualification or LinkedIn address found to add.');return;}
+    await csSaveFields(r,x);
+    const open=document.getElementById('epCd');
+    if(open&&open.textContent===code){[['epQual',x.qual],['epLink',x.linkedin]].forEach(([id,v])=>{const el=document.getElementById(id);if(el&&!el.value)el.value=v;});}
+    toast('ok','Filled from Resume',r[C.name]+': '+[x.qual!==had.qual?'Qualification':'',x.linkedin!==had.linkedin?'LinkedIn':''].filter(Boolean).join(' and ')+' added');
+  }catch(e){console.warn('fillExtrasFromResume',code,e.message);sorry('The resume could not be read ('+e.message+').');}
+}
 async function attachUploadedResume(code,file){
   const r=MD.find(x=>x[C.code]===code);
   if(!r){toast('err','Not Found','Candidate not found.');return;}
@@ -13913,6 +14153,7 @@ async function attachUploadedResume(code,file){
     await xlPatchRow(r);
     hideLoad();
     toast('ok','Resume Uploaded',r[C.name]+"'s resume is now on file.");
+    fillExtrasFromResume(code,file);
     renderRec();
     const st=document.getElementById('epResumeStatus');
     if(st&&document.getElementById('epCd')&&document.getElementById('epCd').textContent===code){
@@ -14420,7 +14661,7 @@ function openScreenedInForm(d){
   clearNew();
   _screenPush={resumeLink:d.resumeLink||'',score:d.score,recommendations:d.recommendations||'',vacCode:d.vacCode||''};
   _screenPending={id:d.id||'',name:d.name||'',phone:d.phone||'',email:d.email||''};
-  sv('nNm',d.name);sv('nMob',String(d.phone||'').replace(/\D/g,'').slice(-10));sv('nEm',d.email);sv('nCo',d.company||'');
+  sv('nNm',d.name);sv('nMob',String(d.phone||'').replace(/\D/g,'').slice(-10));sv('nEm',d.email);sv('nCo',d.company||'');sv('nQual',d.qualification||'');sv('nLink',d.linkedin||'');
   if(d.source){const ss=document.getElementById('nSrc');if(ss&&[...ss.options].some(o=>o.value===d.source))ss.value=d.source;}
   if(d.sourceDetails)sv('nSrcD',d.sourceDetails);
   const vac=d.vacCode&&VD.find(v=>(v['Vacancy code']||v['Vacancy Code'])===d.vacCode);
@@ -14466,7 +14707,7 @@ function renderScreenPending(){
 }
 function screenPendingComplete(i){
   const r=SCREEN_PENDING[i];if(!r)return;
-  openScreenedInForm({id:r._spItemId,name:r.name,phone:r.phone,email:r.email,source:r.source,sourceDetails:r.sourceDetails,score:r.score,recommendations:r.remarks,vacCode:r.vacCode,resumeLink:r.resumeLink});
+  openScreenedInForm({id:r._spItemId,qualification:r.qualification,linkedin:r.linkedin,name:r.name,phone:r.phone,email:r.email,source:r.source,sourceDetails:r.sourceDetails,score:r.score,recommendations:r.remarks,vacCode:r.vacCode,resumeLink:r.resumeLink});
   toast('info','Ready to Review','Add the missing details and click Add Candidate to save '+(r.name||'this candidate')+'.');
 }
 async function _screenPendingSet(i,status){
@@ -14766,7 +15007,7 @@ async function promoteScreenedMatchForVacancy(ref,vacCode){
   closeModal();
   const r=await _ensureScreenedEntry(ref);
   if(!r){toast('err','Not Found','This screened resume could not be found.');return;}
-  openScreenedInForm({id:r._spItemId,name:r.name,phone:r.phone,email:r.email,source:r.source,sourceDetails:r.sourceDetails,vacCode:vacCode||'',resumeLink:r.resumeLink});
+  openScreenedInForm({id:r._spItemId,qualification:r.qualification,linkedin:r.linkedin,name:r.name,phone:r.phone,email:r.email,source:r.source,sourceDetails:r.sourceDetails,vacCode:vacCode||'',resumeLink:r.resumeLink});
   sv('nStat','WIP');
   sv('nRem','From resume screening on '+(r.screenedOn?fmtD(r.screenedOn):'—')+' (screened for '+(r.vacCode||'another vacancy')+(r.score!=null?', scored '+r.score+'/10':'')+'). Screening remarks: '+(r.remarks||'—')+' Profile summary: '+(r.summary||'—'));
   toast('info','Ready to Review','Screened resume pre-filled. Add the missing details (company, source, follow-up) and click Add Candidate to save '+(r.name||'this candidate')+'.');
@@ -15075,7 +15316,7 @@ async function openBulkAdd(){
     if(m.kind==='screened'){
       const e=SCREENED_ENTRIES.find(x=>x.ref===m.ref);
       if(!e){it.blocked='This screened resume could not be found.';return it;}
-      d={nm:e.name,mob:e.phone,em:e.email,src:e.source,srcd:e.sourceDetails,co:'',resumeLink:e.resumeLink,screenRow:e._spItemId,spa:'',
+      d={nm:e.name,qual:e.qualification,linkedin:e.linkedin,mob:e.phone,em:e.email,src:e.source,srcd:e.sourceDetails,co:'',resumeLink:e.resumeLink,screenRow:e._spItemId,spa:'',
         rem:'From resume screening on '+(e.screenedOn?fmtD(e.screenedOn):'—')+' (screened for '+vacWithRole(e.vacCode)+(e.score!=null?', scored '+e.score+'/10':'')+'). Screening remarks: '+(e.remarks||'—')+' Profile summary: '+(e.summary||'—')};
       it.note='Screened for '+vacWithRole(e.vacCode)+(e.resumeLink?'':' · no resume file kept');
       if(e.status==='Pushed to THP')it.blocked='Already pushed to THP.';
@@ -15205,7 +15446,7 @@ async function bulkAddSave(){
         try{
           const res=await createCandidateFromForm({nm:v.nm,mob:v.mob,em:v.em,sd:today(),rec,cli:vac['Company'],dept:vac['Department'],pos:vac['Designation'],
             vacC:vacCode,ploc:vac['Location']||'',src:v.src,srcd:d.srcd,loc:v.loc,fu:v.fu,stat:'WIP',exp:v.exp,co:v.co,de:v.de,spa:d.spa,rem:d.rem,
-            resumeLink:d.resumeLink||'',screenRow:d.screenRow||'',poolRow:d.poolId||''});
+            resumeLink:d.resumeLink||'',screenRow:d.screenRow||'',poolRow:d.poolId||'',qual:d.qual||'',linkedin:d.linkedin||''});
           if(res.ok)code=res.code;else err=res.error;
         }catch(e){
           // the save may have gone through before a later step failed — never leave a saved person marked as not added
@@ -15552,11 +15793,11 @@ CONCERN / RED FLAG INDICATORS:
 ${jdEntry.redflag||'(none provided)'}
 ${extraCtx?'\nADDITIONAL REQUIREMENT FOR THIS SCREENING RUN:\n'+extraCtx+'\n':''}`;
     const instructions=`
-From the resume, extract the candidate's full name, email address, 10-digit phone number, and current company (use "" for any not stated — never invent). Then score the resume's fit against this role's requirements from 1-10, and give 2-4 sentences of specific, actionable recommendations for the recruiter — what to verify or probe on, not just a summary. Base this only on what's actually in the resume; don't invent experience that isn't stated.
+From the resume, extract the candidate's full name, email address, 10-digit phone number, current company, highest qualification (as written, e.g. "MBA (Finance)") and LinkedIn profile address (only if it is written in the resume) (use "" for any not stated — never invent). Then score the resume's fit against this role's requirements from 1-10, and give 2-4 sentences of specific, actionable recommendations for the recruiter — what to verify or probe on, not just a summary. Base this only on what's actually in the resume; don't invent experience that isn't stated.
 
 Also write "profileSummary": 3-4 factual sentences describing who this candidate is as a professional, independent of this particular role, so it can be searched later against OTHER vacancies — current or most recent role and employer, total years of experience, industry/business domain(s) worked in, functional area and what they actually did day to day, key skills/tools, seniority or team size handled, and location if stated. State facts from the resume only; no judgement of fit and no mention of the role above.
 
-Respond with ONLY valid JSON, no other text: {"name":"<string>","email":"<string>","phone":"<string>","company":"<string>","score":<1-10>,"recommendations":"<2-4 sentences>","profileSummary":"<3-4 sentences>"}`;
+Respond with ONLY valid JSON, no other text: {"name":"<string>","email":"<string>","phone":"<string>","company":"<string>","qualification":"<string>","linkedin":"<string>","score":<1-10>,"recommendations":"<2-4 sentences>","profileSummary":"<3-4 sentences>"}`;
     // Images go straight to the model as a vision input (no OCR step needed);
     // every other format is extracted to plain text first (pdf.js/mammoth/
     // JSZip+XML/plain read) and dropped into the prompt as before.
@@ -15579,14 +15820,14 @@ Respond with ONLY valid JSON, no other text: {"name":"<string>","email":"<string
     const resp=await fetch('https://api.anthropic.com/v1/messages',{
       method:'POST',
       headers:{'Content-Type':'application/json','x-api-key':getAIKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-      body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1100,system:[{type:'text',text:header,cache_control:{type:'ephemeral'}}],messages:[{role:'user',content:messageContent}]})
+      body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1200,system:[{type:'text',text:header,cache_control:{type:'ephemeral'}}],messages:[{role:'user',content:messageContent}]})
     });
     if(!resp.ok){const e=await resp.json();throw new Error(e.error&&e.error.message?e.error.message:'API error '+resp.status);}
     const data=await resp.json();
     const raw=data.content&&data.content[0]&&data.content[0].text?data.content[0].text:'';
     const parsed=parseAIJsonResponse(raw);
     q.name=parsed.name||'';q.email=parsed.email||'';q.phone=(parsed.phone||'').replace(/\D/g,'').slice(-10);
-    q.company=parsed.company||'';q.score=parsed.score;q.recommendations=parsed.recommendations||'';q.profileSummary=parsed.profileSummary||'';
+    q.company=parsed.company||'';q.qualification=String(parsed.qualification||'').trim();q.linkedin=cleanLinkedIn(parsed.linkedin);q.score=parsed.score;q.recommendations=parsed.recommendations||'';q.profileSummary=parsed.profileSummary||'';
     q.status='scored';
     // 28 Aug 2026: screenOne() runs for both the initial score AND
     // "Re-score" (same function) — was writing a new ResumeScreened row
@@ -15603,9 +15844,10 @@ Respond with ONLY valid JSON, no other text: {"name":"<string>","email":"<string
     // recruiter is now looking at.
     if(!q.screenedSpItemId){
       const _s0=q.source,_d0=q.sourceDetails;
-      saveResumeScreenedRecord(q,vacCode).then(id=>{q.screenedSpItemId=id;if(id&&(q.source!==_s0||q.sourceDetails!==_d0))updateResumeScreenedSource(id,q);});
+      saveResumeScreenedRecord(q,vacCode).then(id=>{q.screenedSpItemId=id;saveScreenedExtras(id,q);if(id&&(q.source!==_s0||q.sourceDetails!==_d0))updateResumeScreenedSource(id,q);});
     }else{
       updateResumeScreenedScoring(q.screenedSpItemId,q);
+      saveScreenedExtras(q.screenedSpItemId,q);
     }
   }catch(e){
     q.status='error';q.error=e.message;
@@ -15686,7 +15928,7 @@ async function screenPushToTHP(i){
 // Also the "Complete adding" button on an Initiated result: same resume and score, no re-upload, no re-screening.
 function screenFillForm(i){
   const q=screenQueue[i];if(!q||q.status!=='initiated')return;
-  openScreenedInForm({id:q.screenedSpItemId,name:q.name,phone:q.phone,email:q.email,company:q.company,source:q.source,sourceDetails:q.sourceDetails,score:q.score,recommendations:q.recommendations,vacCode:q._vacCode,resumeLink:q._resumeLink});
+  openScreenedInForm({id:q.screenedSpItemId,qualification:q.qualification,linkedin:q.linkedin,name:q.name,phone:q.phone,email:q.email,company:q.company,source:q.source,sourceDetails:q.sourceDetails,score:q.score,recommendations:q.recommendations,vacCode:q._vacCode,resumeLink:q._resumeLink});
 }
 
 // Recruiter-gated invite — writes the flag the Portal's /interview/[code]
@@ -15962,7 +16204,7 @@ function igExportPDF() {
       <div class="field"><div class="field-label">Client / Company</div><div class="field-value">${r[C.client]||'—'}</div></div>
       <div class="field"><div class="field-label">Department</div><div class="field-value">${r[C.dept]||'—'}</div></div>
       <div class="field"><div class="field-label">Location</div><div class="field-value">${r[C.location]||'—'}</div></div>
-      <div class="field"><div class="field-label">Current Salary</div><div class="field-value">${ev.notes&&ev.notes.cq0?ev.notes.cq0:(r[C.salary]||'—')}</div></div>
+      <div class="field"><div class="field-label">Current Salary</div><div class="field-value">${ev.notes&&ev.notes.cq0?ev.notes.cq0:(r[C.salaryPA]?'₹'+r[C.salaryPA]+'/annum':'—')}</div></div>
       <div class="field"><div class="field-label">Expected Salary</div><div class="field-value">${(isOld?ev.notes&&ev.notes.cq1:igExpectedSalary(r,ev))||'—'}</div></div>
       <div class="field"><div class="field-label">Notice Period</div><div class="field-value">${ev.notes&&ev.notes.cq2?ev.notes.cq2:(r[C.notice]||'—')}</div></div>
       <div class="field"><div class="field-label">Recruiter</div><div class="field-value">${r[C.recruiter]||'—'}</div></div>
@@ -17119,7 +17361,7 @@ async function loadScreenedPoolFromList(){
         name:f.CandidateName||f.Title||'',email:f.Email||'',phone:String(f.PhoneNo||'').replace(/\D/g,'').slice(-10),
         vacCode:f.VacancyCode||'',recruiter:f.Recruiter||'',status:f.Status||'',
         score:(f.FitmentScore===undefined||f.FitmentScore===null||f.FitmentScore==='')?null:Number(f.FitmentScore),
-        remarks:f.ScreeningRemarks||'',summary:f.ProfileSummary||'',
+        remarks:f.ScreeningRemarks||'',summary:f.ProfileSummary||'',qualification:f.Qualification||'',linkedin:f.LinkedIn||'',
         source:f.Source||'',sourceDetails:f.SourceDetails||'',resumeLink:f.ResumeLink||'',
         screenedOn:(f.ScreenedOn||it.createdDateTime||'').slice(0,10),created:it.createdDateTime||'',hasScreenedOn:!!f.ScreenedOn,hasScore:!(f.FitmentScore===undefined||f.FitmentScore===null||f.FitmentScore==='')
       });
