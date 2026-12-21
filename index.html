@@ -15879,14 +15879,12 @@ function igExportPDF() {
     if(!isOld){
       // new layout: one interview box, the recruiter's interview taking priority over the AI video one
       const box=(score,text,source)=>`<div class="field"><div class="field-label">Interview Fitment</div><div class="field-value" style="color:#1f5c93">${score}</div>${text?`<div style="font-size:11px;color:#6b7280;margin-top:4px">${escHtml(text)}</div>`:''}<div style="font-size:9px;color:#9ca3af;margin-top:4px">${source}</div></div>`;
-      const rated=Object.keys(ev.scores||{}).length,total=Object.keys(AREA_LABELS).length;
-      if(rated&&ev.fitmentScore){
-        vidBox=box(ev.fitmentScore+'/10',ev.overallAssessment,'Recruiter interview'+(rated<total?' · '+rated+' of '+total+' areas rated':''));
+      // the box carries the Final Recruiter Interview Score exactly as the report already has it
+      if(ev.fitmentScore){
+        vidBox=box(ev.fitmentScore+'/10',ev.overallAssessment,'Final Recruiter Interview Score');
       }else if(vidBox){
         const vd=JSON.parse(r[C.videoInterviewData]);
         vidBox=box(vd.overallScore+'/10',vd.summary,'AI video interview');
-      }else if(ev.overallAssessment){
-        vidBox=box('Not rated',ev.overallAssessment,'Recruiter interview');
       }
     }
     return(fitBox||vidBox)?`<div class="section"><div class="section-title">${isOld?'Talent+ Gateway — AI Signals':'Fitment Summary'}</div><div class="grid2">${fitBox}${vidBox}</div></div>`:'';
