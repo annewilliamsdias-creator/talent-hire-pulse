@@ -13177,7 +13177,7 @@ function igResponseFor(r,ev,key,idx){
   return String(igEffectiveNote(r,ev,key,idx).val||(ev&&ev.transcriptNotes&&ev.transcriptNotes[key])||'').trim();
 }
 function igFormatSummary(text){
-  const inline=t=>escHtml(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\b(Current|Expected|Notice|Reason for change|Next round availability|Questions answered|Resume fitment vs JD):/g,'<b>$1:</b>');
+  const inline=t=>escHtml(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\b(Current|Expected|Notice|Notice negotiable|Serving notice|Other offer|Location comfort|Work model comfort|Reason for change|Next round availability|Questions answered|Resume fitment vs JD):/g,'<b>$1:</b>');
   let out='',list=[];
   const flush=()=>{if(list.length){out+='<ul>'+list.map(x=>'<li>'+x+'</li>').join('')+'</ul>';list=[];}};
   String(text||'').split('\n').forEach(raw=>{
@@ -13562,6 +13562,11 @@ EXPECTED SALARY: ${ev.notes&&ev.notes.cq1?ev.notes.cq1:'—'}
 NOTICE PERIOD: ${ev.notes&&ev.notes.cq2?ev.notes.cq2:r[C.notice]||'—'}
 REASON FOR CHANGE: ${ev.notes&&ev.notes.cq8?ev.notes.cq8:'—'}
 NEXT ROUND AVAILABILITY: ${ev.notes&&ev.notes.cq9?ev.notes.cq9:'—'}
+NOTICE NEGOTIABLE: ${ev.notes&&ev.notes.cq3?ev.notes.cq3:'—'}
+CURRENTLY SERVING NOTICE: ${ev.notes&&ev.notes.cq4?ev.notes.cq4:'—'}
+HOLDING OTHER OFFER: ${ev.notes&&ev.notes.cq5?ev.notes.cq5:'—'}
+LOCATION COMFORT: ${ev.notes&&ev.notes.cq6?ev.notes.cq6:'—'}
+WORK MODEL COMFORT: ${ev.notes&&ev.notes.cq7?ev.notes.cq7:'—'}
 QUESTIONS ANSWERED: ${answeredText}
 ${jdRoleContext?`\nROLE CONTEXT (from JD):\n${jdRoleContext}\n`:''}
 ${resumeFitmentText?`${resumeFitmentText}\n`:''}
@@ -13602,6 +13607,7 @@ What would have enhanced fitment:
 • [2–4 neutral, factual points — areas not covered or not evidenced in the interview that would add to the fit for this role. Phrase each as what would strengthen the fit, e.g. "Exposure to X would further strengthen fit", never as a criticism]
 
 Current: [salary]. Expected: [salary]. Notice: [period].
+[One line from the five fields NOTICE NEGOTIABLE to WORK MODEL COMFORT above, written as "Notice negotiable: x. Serving notice: x. Other offer: x. Location comfort: x. Work model comfort: x." Include each one that has an answer, leave out any that are "—", and omit the whole line if all five are "—".]
 Reason for change: [one short phrase from REASON FOR CHANGE above — omit this sentence entirely if it is "—"]. Next round availability: [from NEXT ROUND AVAILABILITY above — omit this sentence entirely if it is "—"].
 Questions answered: ${answeredText}.
 ${resumeFitmentText?'Resume fitment vs JD: [one line summarising the RESUME FITMENT VS JD finding above in your own words — state its score and the key takeaway].\n':''}Recommendation: ${ev.recommendation||'[Shortlist/Hold/Reject]'} — [one-line reason].
@@ -13628,7 +13634,7 @@ After the summary, write a line containing exactly ===OVERALL ASSESSMENT=== foll
     // deterministically (computeFitmentScore(), kept live by igSetScore()).
     const parts=summary.split(/=+\s*OVERALL ASSESSMENT\s*=*/i);
     const assessment=(parts[1]||'').trim();
-    summary=parts[0].replace(/^.*\bfitment\b.*(score|rating).*$/gim,'').replace(/^[ \t*#•-]*Questions (asked|answered)\b.*$/gim,'Questions answered: '+answeredText+'.').replace(/\n{3,}/g,'\n\n').trim();
+    summary=parts[0].replace(/^(?!.*\bresume fitment\b).*\bfitment\b.*(score|rating).*$/gim,'').replace(/^[ \t*#•-]*Questions (asked|answered)\b.*$/gim,'Questions answered: '+answeredText+'.').replace(/\n{3,}/g,'\n\n').trim();
     igEvalData[code].overallAssessment=assessment;
     igEvalData[code].reportFormat=2;   // evaluations generated from 21 Dec 2026 use the new PDF layout
     igEvalData[code].fitmentScore=computeFitmentScore(igEvalData[code]);
