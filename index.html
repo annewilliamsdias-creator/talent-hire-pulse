@@ -641,6 +641,11 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
 #p-analytics .light-scope select option { background:#ffffff; color:#291b39; }
 #p-analytics .light-scope .btn-ghost { color:#1f5c93; border-color:#d6dbe3; background:transparent; }
 #p-analytics .light-scope .btn-ghost:hover { background:rgba(31,92,147,.06); color:#291b39; }
+/* Client Submission tick boxes: the browser's own was too faint to see */
+#p-analytics #cs-rows input[type=checkbox] { -webkit-appearance:none; appearance:none; width:22px; height:22px; padding:0; margin:0; flex:none; cursor:pointer; background:#ffffff no-repeat center/16px; border:2px solid #1f5c93; border-radius:5px; }
+#p-analytics #cs-rows input[type=checkbox]:checked { background-color:#1f5c93; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M3%208.5l3.2%203.2L13%204.8%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E"); }
+#p-analytics #cs-rows input[type=checkbox]:focus-visible { outline:2px solid #e9982b; outline-offset:2px; }
+#p-analytics #cs-rows th input[type=checkbox] { border-color:#ffffff; }
 
 /* ── Action Queue Accordion — light theme (inside #p-home) ── */
 .aq-summary {
@@ -10649,11 +10654,11 @@ function csRenderRows(){
   if(!all.length){box.innerHTML='<div style="font-size:12px;opacity:.7;padding:8px 0">No candidates match these filters.</div>';return;}
   const count='<div style="font-size:11px;opacity:.75;margin-bottom:6px">'+all.length+' candidate(s)'+(all.length>csShown.length?' — showing the '+csShown.length+' most recently updated; narrow the filters to see the rest':'')+'</div>';
   const field=(code,k,val,ph,w)=>'<input type="text" data-code="'+csAttr(code)+'" data-k="'+k+'" value="'+csAttr(val)+'" placeholder="'+ph+'" oninput="csEdit(this)" style="width:'+w+'">';
-  box.innerHTML=count+'<div class="tw"><table><thead><tr><th><input type="checkbox" onchange="csTickAll(this.checked)" title="Tick all"></th><th>Candidate</th><th>Details</th><th>Total Exp</th><th>Qualification</th><th>LinkedIn</th><th>Feedback</th></tr></thead><tbody>'+
+  box.innerHTML=count+'<div class="tw"><table><thead><tr><th style="width:76px"><div style="display:flex;flex-direction:column;align-items:center;gap:4px"><input type="checkbox" onchange="csTickAll(this.checked)" title="Tick all"><span>Send</span></div></th><th>Candidate</th><th>Details</th><th>Total Exp</th><th>Qualification</th><th>LinkedIn</th><th>Feedback</th></tr></thead><tbody>'+
   csShown.map(r=>{
     const code=r[C.code],x=csRow(r);
     const missing=[['Phone',x.contact],['Email',x.email],['Location',x.location],['Current CTC',x.current],['Expected CTC',x.expected],['Notice',x.notice]].filter(m=>!m[1]).map(m=>m[0]);
-    return '<tr style="vertical-align:top"><td><input type="checkbox" class="cs-tick" data-code="'+csAttr(code)+'" data-k="tick"'+(x.tick?' checked':'')+' onchange="csEdit(this)"></td>'+
+    return '<tr style="vertical-align:top"><td style="text-align:center"><input type="checkbox" class="cs-tick" data-code="'+csAttr(code)+'" data-k="tick"'+(x.tick?' checked':'')+' onchange="csEdit(this)"></td>'+
       '<td><strong>'+escHtml(x.name)+'</strong><div style="font-size:10px;opacity:.7">'+escHtml(x.position)+'<br>'+escHtml(r[C.client]||'')+'<br>'+escHtml(r[C.status]||'')+'<br>'+escHtml(code)+'</div></td>'+
       '<td style="font-size:11px;line-height:1.6">'+escHtml([x.contact,x.email,x.location].filter(Boolean).join(' · '))+'<br>CTC: '+escHtml(String(x.current||'—'))+(x.star.current?'*':'')+' → '+escHtml(String(x.expected||'—'))+(x.star.expected?'*':'')+'<br>Notice: '+escHtml(x.notice||'—')+(x.star.notice?'*':'')+
       (missing.length?'<br><span style="color:#E9982B">Missing: '+missing.join(', ')+'</span>':'')+'</td>'+
