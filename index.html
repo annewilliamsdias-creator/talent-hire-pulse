@@ -12750,7 +12750,7 @@ function openInterviewGuide() {
   }
   // load existing eval if any
   if(!igEvalData[code]) igEvalData[code] = {scores:{},notes:{},transcriptNotes:{},ticked:{},additionalTicked:{},otterNotes:'',manualNotes:'',summary:'',recommendation:''};
-  if(!igEvalBaseline[code]) igEvalBaseline[code]=JSON.stringify({ticked:igEvalData[code].ticked,additionalTicked:igEvalData[code].additionalTicked,otterNotes:igEvalData[code].otterNotes});
+  if(!igEvalBaseline[code]) igEvalBaseline[code]=igEvalSig(igEvalData[code]);
   igCurrentPage = 0;
   igRenderPage();
   document.getElementById('ig-overlay').style.display='block';
@@ -13122,6 +13122,9 @@ function igRenderPage() {
           <div style="font-size:11px;font-weight:700;color:var(--teal);letter-spacing:1px">AI-GENERATED SUMMARY</div>
           <button class="btn btn-t btn-sm" style="font-size:11px" onclick="igAISummary()">✨ Generate / Refresh</button>
         </div>
+        <div style="font-size:10px;color:var(--w60);margin-bottom:4px">Overall assessment (page 1 of the PDF)</div>
+        <textarea id="ig-assess" style="min-height:60px;font-size:12px;line-height:1.6;margin-bottom:10px" placeholder="Written automatically with the summary. You can edit it." onchange="igSaveAssessment(this)">${escHtml(ev2.overallAssessment||'')}</textarea>
+        <div style="font-size:10px;color:var(--w60);margin-bottom:4px">Detailed summary</div>
         <textarea id="ig-summary" style="min-height:280px;font-size:12px;line-height:1.8" placeholder="Click 'Generate' to create an AI summary from your notes and scores. You can edit before exporting." onchange="igSaveSummary(this)">${escHtml(ev2.summary||'')}</textarea>
         <div style="margin-top:8px;display:flex;gap:8px;justify-content:flex-end">
           <button class="btn btn-ghost btn-sm" style="font-size:10px;color:var(--gold)" onclick="igExportPDF()">⬇ Export PDF</button>
@@ -13166,6 +13169,42 @@ function computeFitmentScore(ev){
   const sum=vals.reduce((a,b)=>a+b,0);
   const max=vals.length*5;
   return Math.round((sum/max*10)*10)/10;
+}
+// Interview summary format: the AI prompt writes these headings and the PDF styles them.
+const IG_SUMMARY_HEADINGS=['Career snapshot','Relevant experience','Tools/systems used','Strong examples shared','Strengths','What would have enhanced fitment','Recommendation'];
+// A question counts as answered when a response is recorded for it, whether or not its box was ticked.
+function igResponseFor(r,ev,key,idx){
+  return String(igEffectiveNote(r,ev,key,idx).val||(ev&&ev.transcriptNotes&&ev.transcriptNotes[key])||'').trim();
+}
+function igFormatSummary(text){
+  const inline=t=>escHtml(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\b(Current|Expected|Notice|Reason for change|Next round availability|Questions answered|Resume fitment vs JD):/g,'<b>$1:</b>');
+  let out='',list=[];
+  const flush=()=>{if(list.length){out+='<ul>'+list.map(x=>'<li>'+x+'</li>').join('')+'</ul>';list=[];}};
+  String(text||'').split('\n').forEach(raw=>{
+    const line=raw.trim();if(!line){flush();return;}
+    const bare=line.replace(/^#+\s*/,'').replace(/\*\*/g,'');
+    const h=IG_SUMMARY_HEADINGS.find(x=>bare.toLowerCase()===x.toLowerCase()||bare.toLowerCase().startsWith(x.toLowerCase()+':'));
+    if(h){flush();out+='<h4>'+h+'</h4>';const rest=bare.slice(h.length).replace(/^\s*:\s*/,'');if(rest)out+='<p>'+inline(rest)+'</p>';return;}
+    const b=line.match(/^(?:[-•*]|\d+[.)])\s+(.*)$/);
+    if(b){list.push(inline(b[1]));return;}
+    flush();
+    if(/^current:/i.test(bare))out+='<hr>';
+    out+='<p>'+inline(line)+'</p>';
+  });
+  flush();return out;
+}
+// What makes a save a new interview round for EOD: role-question ticks, recorded role-question
+// responses, or meeting notes. Closing questions, ratings and general notes alone do not count.
+function igEvalSig(ev){
+  const resp={};
+  ['transcriptNotes','notes'].forEach(f=>Object.entries((ev&&ev[f])||{}).forEach(([k,v])=>{if(/^a?q\d+$/.test(k)&&String(v||'').trim())resp[k]=String(v).trim();}));
+  return JSON.stringify({ticked:ev.ticked,additionalTicked:ev.additionalTicked,otterNotes:ev.otterNotes,responses:Object.keys(resp).sort().map(k=>[k,resp[k]])});
+}
+function igSaveAssessment(el){
+  if(igCandIdx<0) return;
+  const code=MD[igCandIdx][C.code]||'unknown';
+  if(!igEvalData[code]) igEvalData[code]={scores:{},notes:{},transcriptNotes:{},ticked:{},additionalTicked:{},otterNotes:'',manualNotes:'',summary:'',recommendation:''};
+  igEvalData[code].overallAssessment=el.value;
 }
 function igSetScore(area,val,el) {
   if(igCandIdx<0) return;
@@ -13223,6 +13262,7 @@ function igSaveEval() {
   const mn=document.getElementById('ig-manual-notes');if(mn&&igEvalData[code])igEvalData[code].manualNotes=mn.value;
   const on=document.getElementById('ig-otter-notes');if(on&&igEvalData[code])igEvalData[code].otterNotes=on.value;
   const sm=document.getElementById('ig-summary');if(sm&&igEvalData[code])igEvalData[code].summary=sm.value;
+  const oa=document.getElementById('ig-assess');if(oa&&igEvalData[code])igEvalData[code].overallAssessment=oa.value;
   // persist to Evaluations sheet via direct Graph append (CR-OW-002)
   const recruiter=acct&&acct.username?acct.username:'';
   const ts=new Date().toISOString();
@@ -13242,7 +13282,7 @@ function igSaveEval() {
   // since the last save — a trivial re-save (manual-notes typo fix, etc.)
   // still gets a Change Log entry for the audit trail, just under an action
   // string eActType() won't classify as an interview.
-  const sig=JSON.stringify({ticked:igEvalData[code].ticked,additionalTicked:igEvalData[code].additionalTicked,otterNotes:igEvalData[code].otterNotes});
+  const sig=igEvalSig(igEvalData[code]||{});
   const isSignificant=!igEvalBaseline[code]||igEvalBaseline[code]!==sig;
   const _clEval=writeCL(isSignificant?'Interview Eval Saved':'Eval Notes Updated',code,'Evaluation','','',r[C.name]);
   igEvalBaseline[code]=sig;
@@ -13467,15 +13507,16 @@ async function igAISummary() {
   // AI-interview fallback is indexed elsewhere (Page 3, same combined
   // core-then-additional order the Portal's questionLog is built against).
   const coreQA=[];
-  let _coreIdx=0;
+  let _coreIdx=0,coreAnswered=0,addAnswered=0;
   for(let i=1;i<=10;i++){
     const qText=jd&&jd['q'+i]?jd['q'+i].trim():'';
     if(!qText)continue;
     const key='q'+i;
     const asked=!!(ev.ticked&&ev.ticked[key]);
-    const note=igEffectiveNote(r,ev,key,_coreIdx).val;
+    const note=igResponseFor(r,ev,key,_coreIdx);
     _coreIdx++;
-    coreQA.push(`Q${i} (${asked?'Asked':'Not asked'}): "${qText}"${note?` — Candidate response/note: ${note}`:''}`);
+    if(note)coreAnswered++;
+    coreQA.push(`Q${i} (${note?'Answered':asked?'Asked, no response recorded':'No response recorded'}): "${qText}"${note?` — Candidate response/note: ${note}`:''}`);
   }
   const addQA=[];
   let _addIdx=_coreIdx;
@@ -13484,13 +13525,13 @@ async function igAISummary() {
     if(!qText)continue;
     const key='aq'+i;
     const asked=!!(ev.additionalTicked&&ev.additionalTicked[key]);
-    const note=igEffectiveNote(r,ev,key,_addIdx).val;
+    const note=igResponseFor(r,ev,key,_addIdx);
     _addIdx++;
-    addQA.push(`AQ${i} (${asked?'Asked':'Not asked'}): "${qText}"${note?` — Candidate response/note: ${note}`:''}`);
+    if(note)addAnswered++;
+    addQA.push(`AQ${i} (${note?'Answered':asked?'Asked, no response recorded':'No response recorded'}): "${qText}"${note?` — Candidate response/note: ${note}`:''}`);
   }
   const scoresText=Object.entries(ev.scores||{}).map(([k,v])=>`${k}: ${v}/5`).join(', ');
-  const tickedCount=Object.values(ev.ticked||{}).filter(Boolean).length;
-  const totalQs=jd?Object.keys(jd).filter(k=>/^q\d+$/.test(k)&&jd[k]).length:0;
+  const answeredText=coreAnswered+'/'+coreQA.length+(addAnswered?' core, '+addAnswered+'/'+addQA.length+' additional':'');
 
   const jdRoleContext=jd&&jd.rolecontext?jd.rolecontext.trim():'';
   // 22 Aug 2026 (v7.12.3): Resume Fitment Vs JD (a separate, pre-computed
@@ -13521,7 +13562,7 @@ EXPECTED SALARY: ${ev.notes&&ev.notes.cq1?ev.notes.cq1:'—'}
 NOTICE PERIOD: ${ev.notes&&ev.notes.cq2?ev.notes.cq2:r[C.notice]||'—'}
 REASON FOR CHANGE: ${ev.notes&&ev.notes.cq8?ev.notes.cq8:'—'}
 NEXT ROUND AVAILABILITY: ${ev.notes&&ev.notes.cq9?ev.notes.cq9:'—'}
-QUESTIONS ASKED: ${tickedCount} of ${totalQs} core questions
+QUESTIONS ANSWERED: ${answeredText}
 ${jdRoleContext?`\nROLE CONTEXT (from JD):\n${jdRoleContext}\n`:''}
 ${resumeFitmentText?`${resumeFitmentText}\n`:''}
 SCORES: ${scoresText||'Not scored'}
@@ -13541,19 +13582,34 @@ ${addQA.join('\n')||'None'}
 
 Write a professional interview summary of about 350–450 words (longer is fine when the candidate gave a lot of detail — do not compress real content to fit) using this format:
 Candidate has [X] years of experience in [area]. Currently working with [company] as [designation].
-Career snapshot: [2–4 lines — employers, roles, tenure, team size / scope, location, as stated].
-Relevant experience: [4–6 specific points taken from the responses — keep the candidate's own figures, names, volumes, outcomes].
-Tools/systems used: [mention tools if noted].
-Strong examples shared: [1–3 examples, each as situation, what the candidate did, and the result].
-Strengths: [3–5 key positives, each tied to something the candidate actually said].
-What would have enhanced fitment: [2–4 neutral, factual points — areas not covered or not evidenced in the interview that would add to the fit for this role. Phrase each as what would strengthen the fit, e.g. "Exposure to X would further strengthen fit", never as a criticism].
+
+Career snapshot:
+• [2–4 points — employers, roles, tenure, team size / scope, location, as stated]
+
+Relevant experience:
+• [4–6 specific points taken from the responses — keep the candidate's own figures, names, volumes, outcomes]
+
+Tools/systems used:
+[mention tools if noted]
+
+Strong examples shared:
+• [1–3 examples, each as situation, what the candidate did, and the result]
+
+Strengths:
+• [3–5 key positives, each tied to something the candidate actually said]
+
+What would have enhanced fitment:
+• [2–4 neutral, factual points — areas not covered or not evidenced in the interview that would add to the fit for this role. Phrase each as what would strengthen the fit, e.g. "Exposure to X would further strengthen fit", never as a criticism]
+
 Current: [salary]. Expected: [salary]. Notice: [period].
 Reason for change: [one short phrase from REASON FOR CHANGE above — omit this sentence entirely if it is "—"]. Next round availability: [from NEXT ROUND AVAILABILITY above — omit this sentence entirely if it is "—"].
-Questions asked: ${tickedCount}/${totalQs}.
+Questions answered: ${answeredText}.
 ${resumeFitmentText?'Resume fitment vs JD: [one line summarising the RESUME FITMENT VS JD finding above in your own words — state its score and the key takeaway].\n':''}Recommendation: ${ev.recommendation||'[Shortlist/Hold/Reject]'} — [one-line reason].
 Do NOT state or invent the interview evaluation's own fitment score (the deterministic one computed from the SCORES above) — that is computed separately from the interview scores, not generated by you. The RESUME FITMENT VS JD score, if provided above, is a different, pre-computed signal you should reference as instructed, not something you are generating yourself.
 Use simple English. Do not use jargon. Frame all observations positively — describe what the candidate brings; gaps appear only under "What would have enhanced fitment", worded neutrally.
-Base "Relevant experience", "Strong example shared", and "Strengths" primarily on the candidate's actual responses in CORE INTERVIEW QUESTIONS & RESPONSES and ADDITIONAL / PROBING QUESTIONS & RESPONSES above — that's where the real interview content lives. Use RECRUITER NOTES and OTTER / CALL NOTES to supplement or corroborate, not replace, what the question responses show. If OTTER / CALL NOTES holds a full call transcript, mine it for concrete facts (employers, titles, dates, team size, numbers, tools, examples) and include them — the summary must not leave out meaningful content the candidate gave. Do not invent anything that was not said, and do not state or infer the candidate's gender; write "the candidate" or "they".`;
+Base "Relevant experience", "Strong example shared", and "Strengths" primarily on the candidate's actual responses in CORE INTERVIEW QUESTIONS & RESPONSES and ADDITIONAL / PROBING QUESTIONS & RESPONSES above — that's where the real interview content lives. Use RECRUITER NOTES and OTTER / CALL NOTES to supplement or corroborate, not replace, what the question responses show. If OTTER / CALL NOTES holds a full call transcript, mine it for concrete facts (employers, titles, dates, team size, numbers, tools, examples) and include them — the summary must not leave out meaningful content the candidate gave. Do not invent anything that was not said, and do not state or infer the candidate's gender; write "the candidate" or "they".
+Put each heading on its own line exactly as written above and start each point with "• ". Do not use any other markdown.
+After the summary, write a line containing exactly ===OVERALL ASSESSMENT=== followed by 2 to 3 sentences (no more than 55 words) giving your overall view of the candidate's fit for this role, drawn from the whole interview. Write it fresh: do not reuse sentences or phrases from the summary, and do not list scores, salary, notice period or the number of questions.`;
 
   toast('info','AI','Generating summary...');
   try {
@@ -13570,10 +13626,15 @@ Base "Relevant experience", "Strong example shared", and "Strengths" primarily o
     // despite the prompt instruction not to — belt-and-suspenders, since the
     // real fix is that it's never asked for one and the score is computed
     // deterministically (computeFitmentScore(), kept live by igSetScore()).
-    summary=summary.replace(/^.*\bfitment\b.*(score|rating).*$/gim,'').replace(/\n{3,}/g,'\n\n').trim();
+    const parts=summary.split(/=+\s*OVERALL ASSESSMENT\s*=*/i);
+    const assessment=(parts[1]||'').trim();
+    summary=parts[0].replace(/^.*\bfitment\b.*(score|rating).*$/gim,'').replace(/^[ \t*#•-]*Questions (asked|answered)\b.*$/gim,'Questions answered: '+answeredText+'.').replace(/\n{3,}/g,'\n\n').trim();
+    igEvalData[code].overallAssessment=assessment;
+    igEvalData[code].reportFormat=2;   // evaluations generated from 21 Dec 2026 use the new PDF layout
     igEvalData[code].fitmentScore=computeFitmentScore(igEvalData[code]);
     igEvalData[code].summary=summary;
     const el=document.getElementById('ig-summary');
+    const elA=document.getElementById('ig-assess');if(elA)elA.value=assessment;   // before igSaveEval reads the boxes
     if(el){el.value=summary;}else{igGoPage(5);setTimeout(()=>{const el2=document.getElementById('ig-summary');if(el2)el2.value=summary;},100);}
     igSaveEval();
     toast('ok','AI Summary','Summary generated. Review and edit before exporting.');
@@ -15714,8 +15775,12 @@ function igExportPDF() {
     <td style="padding:4px 10px;border-bottom:1px solid #1a2a3a;text-align:center">${'⬛'.repeat(v)}${'⬜'.repeat(5-v)}</td>
     <td style="padding:4px 10px;border-bottom:1px solid #1a2a3a;text-align:center;font-weight:700;color:#34BAC6">${v}/5</td></tr>`).join('');
 
+  // summaries saved before the new layout stay as they were until regenerated
+  const isOld=!!ev.summary&&!ev.reportFormat;
+
   const html=`<!DOCTYPE html><html><head><meta charset="UTF-8">
   <title>Interview Summary — ${r[C.name]||'Candidate'}</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body{font-family:Arial,sans-serif;background:#fff;color:#111;margin:0;padding:0}
     .header{background:#0A1628;color:#fff;padding:24px 32px;display:flex;justify-content:space-between;align-items:flex-start}
@@ -15733,7 +15798,18 @@ function igExportPDF() {
     .summary-box{background:#f8fafc;border:1px solid #e8ecf0;border-radius:8px;padding:16px;font-size:13px;line-height:1.8;white-space:pre-wrap}
     .footer{padding:12px 32px;font-size:10px;color:#9ca3af;text-align:center;border-top:1px solid #e8ecf0}
     .section-newpage{page-break-before:always;break-before:page}
+    .ivs{font-family:'DM Sans','Segoe UI',Helvetica,Arial,sans-serif;font-size:12.5px;line-height:1.6;color:#1f2937}
+    .ivs h4{font-size:10.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#1f5c93;margin:14px 0 6px;padding-bottom:3px;border-bottom:1.5px solid #34BAC6;break-after:avoid;page-break-after:avoid}
+    .ivs p{margin:0 0 7px;orphans:3;widows:3}
+    .ivs>p:first-child{font-size:13.5px;background:#f1f8fb;border-left:4px solid #34BAC6;padding:10px 14px;border-radius:0 6px 6px 0}
+    .ivs ul{margin:0 0 6px;padding-left:18px}
+    .ivs li{margin-bottom:3px;break-inside:avoid}
+    .ivs li::marker{color:#34BAC6}
+    .ivs hr{border:0;border-top:1px solid #e8ecf0;margin:12px 0 8px}
     @media print{
+      .ivs{font-size:11.5px;line-height:1.5}
+      .ivs>p:first-child{font-size:12px}
+      .ivs h4{margin:10px 0 5px}
       @page{margin:10mm 12mm}
       body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
       /* 10 Aug 2026: tightened spacing/typography so page 1 (header+details+
@@ -15791,17 +15867,30 @@ function igExportPDF() {
         vidBox=`<div class="field"><div class="field-label">AI Video Interview</div><div class="field-value" style="color:#1f5c93">${vd.overallScore}/10</div>${vd.summary?`<div style="font-size:11px;color:#6b7280;margin-top:4px">${vd.summary}</div>`:''}</div>`;
       }catch(e){}
     }
-    return(fitBox||vidBox)?`<div class="section"><div class="section-title">Talent+ Gateway — AI Signals</div><div class="grid2">${fitBox}${vidBox}</div></div>`:'';
+    if(!isOld){
+      // new layout: one interview box, the recruiter's interview taking priority over the AI video one
+      const box=(score,text,source)=>`<div class="field"><div class="field-label">Interview Fitment</div><div class="field-value" style="color:#1f5c93">${score}</div>${text?`<div style="font-size:11px;color:#6b7280;margin-top:4px">${escHtml(text)}</div>`:''}<div style="font-size:9px;color:#9ca3af;margin-top:4px">${source}</div></div>`;
+      const rated=Object.keys(ev.scores||{}).length,total=Object.keys(AREA_LABELS).length;
+      if(rated&&ev.fitmentScore){
+        vidBox=box(ev.fitmentScore+'/10',ev.overallAssessment,'Recruiter interview'+(rated<total?' · '+rated+' of '+total+' areas rated':''));
+      }else if(vidBox){
+        const vd=JSON.parse(r[C.videoInterviewData]);
+        vidBox=box(vd.overallScore+'/10',vd.summary,'AI video interview');
+      }else if(ev.overallAssessment){
+        vidBox=box('Not rated',ev.overallAssessment,'Recruiter interview');
+      }
+    }
+    return(fitBox||vidBox)?`<div class="section"><div class="section-title">${isOld?'Talent+ Gateway — AI Signals':'Fitment Summary'}</div><div class="grid2">${fitBox}${vidBox}</div></div>`:'';
   })()}
   ${scores?`<div class="section section-newpage"><div class="section-title">Evaluation Scores</div><table><thead><tr style="background:#f8fafc"><th style="padding:6px 10px;text-align:left;font-size:10px;color:#6b7280;font-weight:600">Area</th><th style="padding:6px 10px;font-size:10px;color:#6b7280;font-weight:600">Score</th><th style="padding:6px 10px;font-size:10px;color:#6b7280;font-weight:600">Rating</th></tr></thead><tbody>${scores}</tbody></table>${ev.fitmentScore?`<div style="margin-top:8px;padding:8px 16px;background:${ev.fitmentScore>=8?'#edf7ed':ev.fitmentScore>=5?'#e8f8fa':'#fef6e8'};border-left:4px solid ${ev.fitmentScore>=8?'#5e7855':ev.fitmentScore>=5?'#34BAC6':'#e9982b'};border-radius:0 6px 6px 0"><span style="font-size:15px;font-weight:700;color:${ev.fitmentScore>=8?'#5e7855':ev.fitmentScore>=5?'#1f5c93':'#b76320'}">Final Recruiter Interview Score: ${ev.fitmentScore}/10</span></div>`:''}</div>`:''}
   ${!scores&&ev.fitmentScore?`<div class="section section-newpage"><div style="padding:12px 16px;background:${ev.fitmentScore>=8?'#edf7ed':ev.fitmentScore>=5?'#e8f8fa':'#fef6e8'};border-left:4px solid ${ev.fitmentScore>=8?'#5e7855':ev.fitmentScore>=5?'#34BAC6':'#e9982b'};border-radius:0 6px 6px 0"><span style="font-size:15px;font-weight:700;color:${ev.fitmentScore>=8?'#5e7855':ev.fitmentScore>=5?'#1f5c93':'#b76320'}">Final Recruiter Interview Score: ${ev.fitmentScore}/10</span></div></div>`:''}
-  ${ev.summary?`<div class="section section-newpage"><div class="section-title">Interview Summary</div><div class="summary-box">${ev.summary}</div></div>`:''}
+  ${ev.summary?`<div class="section section-newpage"><div class="section-title">Interview Summary</div>${isOld?`<div class="summary-box">${ev.summary}</div>`:`<div class="ivs">${igFormatSummary(ev.summary)}</div>`}</div>`:''}
   ${ev.manualNotes?`<div class="section section-newpage"><div class="section-title">Recruiter Notes</div><div class="summary-box">${ev.manualNotes}</div></div>`:''}
   <div class="footer">Generated by Talent+ Hire Pulse · WithAWill HR Consultancy Services LLP · ${new Date().toLocaleString('en-IN')}</div>
   </body></html>`;
 
   const win=window.open('','_blank','width=900,height=700');
-  if(win){win.document.write(html);win.document.close();setTimeout(()=>win.print(),600);}
+  if(win){win.document.write(html);win.document.close();setTimeout(()=>win.print(),900);}
   else{toast('warn','Popup blocked','Please allow popups for PDF export.');}
 }
 
