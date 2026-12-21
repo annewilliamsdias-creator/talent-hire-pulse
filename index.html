@@ -13200,6 +13200,9 @@ function igEvalSig(ev){
   ['transcriptNotes','notes'].forEach(f=>Object.entries((ev&&ev[f])||{}).forEach(([k,v])=>{if(/^a?q\d+$/.test(k)&&String(v||'').trim())resp[k]=String(v).trim();}));
   return JSON.stringify({ticked:ev.ticked,additionalTicked:ev.additionalTicked,otterNotes:ev.otterNotes,responses:Object.keys(resp).sort().map(k=>[k,resp[k]])});
 }
+// Expected salary and reason for change: what the recruiter recorded, else the candidate's profile
+function igExpectedSalary(r,ev){return (ev&&ev.notes&&ev.notes.cq1)||(r[C.expectedSalary]?'₹'+r[C.expectedSalary]+'/annum':'');}
+function igReasonForChange(r,ev){return (ev&&ev.notes&&ev.notes.cq8)||r[C.reason]||'';}
 function igSaveAssessment(el){
   if(igCandIdx<0) return;
   const code=MD[igCandIdx][C.code]||'unknown';
@@ -13558,9 +13561,9 @@ LOCATION: ${r[C.location]||'—'}
 EXPERIENCE: ${r[C.exp]||'—'}
 CURRENT COMPANY: ${r[C.company]||'—'}
 CURRENT SALARY: ${ev.notes&&ev.notes.cq0?ev.notes.cq0:r[C.salary]||'—'}
-EXPECTED SALARY: ${ev.notes&&ev.notes.cq1?ev.notes.cq1:'—'}
+EXPECTED SALARY: ${igExpectedSalary(r,ev)||'—'}
 NOTICE PERIOD: ${ev.notes&&ev.notes.cq2?ev.notes.cq2:r[C.notice]||'—'}
-REASON FOR CHANGE: ${ev.notes&&ev.notes.cq8?ev.notes.cq8:'—'}
+REASON FOR CHANGE: ${igReasonForChange(r,ev)||'—'}
 NEXT ROUND AVAILABILITY: ${ev.notes&&ev.notes.cq9?ev.notes.cq9:'—'}
 NOTICE NEGOTIABLE: ${ev.notes&&ev.notes.cq3?ev.notes.cq3:'—'}
 CURRENTLY SERVING NOTICE: ${ev.notes&&ev.notes.cq4?ev.notes.cq4:'—'}
@@ -15846,7 +15849,7 @@ function igExportPDF() {
       <div class="field"><div class="field-label">Department</div><div class="field-value">${r[C.dept]||'—'}</div></div>
       <div class="field"><div class="field-label">Location</div><div class="field-value">${r[C.location]||'—'}</div></div>
       <div class="field"><div class="field-label">Current Salary</div><div class="field-value">${ev.notes&&ev.notes.cq0?ev.notes.cq0:(r[C.salary]||'—')}</div></div>
-      <div class="field"><div class="field-label">Expected Salary</div><div class="field-value">${ev.notes&&ev.notes.cq1||'—'}</div></div>
+      <div class="field"><div class="field-label">Expected Salary</div><div class="field-value">${(isOld?ev.notes&&ev.notes.cq1:igExpectedSalary(r,ev))||'—'}</div></div>
       <div class="field"><div class="field-label">Notice Period</div><div class="field-value">${ev.notes&&ev.notes.cq2?ev.notes.cq2:(r[C.notice]||'—')}</div></div>
       <div class="field"><div class="field-label">Recruiter</div><div class="field-value">${r[C.recruiter]||'—'}</div></div>
     </div>
