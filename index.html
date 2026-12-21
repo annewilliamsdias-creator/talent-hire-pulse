@@ -1081,6 +1081,7 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
 <div class="atabs" style="margin-bottom:12px">
   <div class="atab on" id="ait-insights" onclick="switchAnalyticsTab('insights')">📊 Insights</div>
   <div class="atab" id="ait-manager" onclick="switchAnalyticsTab('manager')">👥 Manager Report</div>
+<div class="atab" id="ait-submit" onclick="switchAnalyticsTab('submit')">📤 Client Submission</div>
 </div>
 <div id="ai-insights">
 <!-- FILTERS -->
@@ -1240,6 +1241,17 @@ border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-
 </div>
 </div>
 <div id="ef-compare" class="hidden light-scope"></div>
+<div id="ai-submit" class="hidden light-scope">
+<div style="padding:14px 16px">
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+<select id="cs-vac" onchange="csRenderRows()" style="min-width:320px;max-width:100%"></select>
+<button class="btn btn-ghost btn-sm" onclick="renderClientSubmission()">↺ Refresh</button>
+<button class="btn btn-t btn-sm" onclick="csDownload()" style="margin-left:auto">⬇ Download Excel</button>
+</div>
+<div style="font-size:11px;opacity:.75;margin-bottom:10px">Tick the candidates to send. Qualification and LinkedIn are saved to the candidate record when you download. Total Exp and Feedback changes apply to this file only.</div>
+<div id="cs-rows"></div>
+</div>
+</div>
 </div>
 
 
@@ -2235,7 +2247,12 @@ reengagementSent:'Reengagement Sent',reengagementReminderSent:'Reengagement Remi
 // Read in listItemToRecord and written by saveWATimes() — deliberately NOT in
 // SPLIST_FIELD_MAP, so a wrong column name can never make an ordinary candidate
 // save fail (the generic write sends every mapped, non-blank field).
-firstWA:'First WhatsApp At',lastFollowupWA:'Last Follow-up WA At'};
+firstWA:'First WhatsApp At',lastFollowupWA:'Last Follow-up WA At',
+// 21 Dec 2026: Client Submission report. Candidates List columns Qualification
+// and LinkedIn (single line of text). Same pattern as firstWA: read in
+// listItemToRecord, written only by csSaveFields(), NOT in SPLIST_FIELD_MAP, so
+// a missing column can never make an ordinary candidate save fail.
+qualification:'Qualification',linkedin:'LinkedIn'};
 // R2 (13 Jul 2026): every date-typed column, normalised wherever records are
 // parsed from an external source (workbook load, live sync) — previously only
 // followupDate/sourcingDate/updatedOn were covered, leaving these others
@@ -10519,12 +10536,109 @@ async function loadHomeEffortTab(tab){
 function switchAnalyticsTab(tab){
   const isAdmin = curRole==='Admin'||curRole==='Super Admin'||isTeamLead();
   if(tab==='manager' && !isAdmin){ toast('warn','Manager Report','Admin access only.'); tab='insights'; }
-  ['insights','manager'].forEach(t=>{
+  ['insights','manager','submit'].forEach(t=>{
     const btn=document.getElementById('ait-'+t); if(btn)btn.classList.toggle('on',t===tab);
   });
   const iEl=document.getElementById('ai-insights'); if(iEl)iEl.classList.toggle('hidden',tab!=='insights');
   const cEl=document.getElementById('ef-compare'); if(cEl)cEl.classList.toggle('hidden',tab!=='manager');
+  const sEl=document.getElementById('ai-submit'); if(sEl)sEl.classList.toggle('hidden',tab!=='submit');
   if(tab==='manager') renderEffortComparison();
+  if(tab==='submit') renderClientSubmission();
+}
+
+// ── Client Submission (21 Dec 2026, Anne): a recruiter picks a vacancy, ticks
+// candidates and downloads the sheet that goes to the client. Columns and their
+// order are Anne's. No scores are included.
+const CS_HEADERS=['Sr. No','Position Name','Candidate Name','Contact Number','Email ID','Current Location','Total Exp','Current CTC','Expected CTC','Notice Period','Qualification','LinkedIn','Feedback'];
+const csDraft={};   // what the recruiter has typed or ticked, by candidate code — survives a re-render
+// Same visibility as Records: a recruiter sees their own, a Team Lead theirs and the team's
+function csScope(){return MD.filter(r=>r[C.vacCode]&&(isTeamLead()?teamNames().includes(r[C.recruiter]):myRecName?r[C.recruiter]===myRecName:true));}
+function csAttr(v){return escHtml(String(v==null?'':v)).replace(/"/g,'&quot;');}
+function csEval(r){return igEvalData[r[C.code]]||null;}
+// Short interview summary. A recruiter interview overrides the AI video interview;
+// older evaluations have no short summary, so theirs is left blank to be typed.
+function csFeedback(r){
+  const ev=csEval(r);
+  if(ev&&ev.overallAssessment)return ev.overallAssessment;
+  if(ev&&ev.summary)return '';
+  if(!r[C.videoInterviewData])return '';
+  try{return JSON.parse(r[C.videoInterviewData]).summary||'';}
+  catch(e){console.warn('csFeedback: unreadable video interview data for',r[C.code],e.message);return '';}
+}
+// One candidate's row: the record first, the interview's closing answers where the record is blank
+function csRow(r){
+  const d=csDraft[r[C.code]]||{},ev=csEval(r),n=(ev&&ev.notes)||{},v=vacOf(r[C.vacCode]);
+  const pick=(k,fallback)=>d[k]!==undefined?d[k]:fallback;
+  return {
+    position:(v&&v['Designation'])||r[C.position]||'',name:r[C.name]||'',contact:r[C.contact]||'',
+    email:r[C.email]||'',location:r[C.location]||'',exp:pick('exp',r[C.expYrs]||''),
+    current:r[C.salaryPA]||r[C.finalSalary]||n.cq0||'',expected:r[C.expectedSalary]||n.cq1||'',
+    notice:r[C.notice]||n.cq2||'',qual:pick('qual',r[C.qualification]||''),
+    linkedin:pick('linkedin',r[C.linkedin]||''),feedback:pick('feedback',csFeedback(r)),tick:!!d.tick};
+}
+function renderClientSubmission(){
+  const sel=document.getElementById('cs-vac');if(!sel)return;
+  const count={};csScope().forEach(r=>{count[r[C.vacCode]]=(count[r[C.vacCode]]||0)+1;});
+  const keep=sel.value;
+  sel.innerHTML='<option value="">Select a vacancy…</option>'+Object.keys(count).sort().reverse().map(code=>{
+    const v=vacOf(code),first=MD.find(r=>r[C.vacCode]===code)||{};
+    const label=[code,v&&v['Designation'],(v&&v['Company'])||first[C.client]].filter(Boolean).join(' — ');
+    return '<option value="'+csAttr(code)+'">'+escHtml(label)+' ('+count[code]+')</option>';}).join('');
+  if(count[keep])sel.value=keep;
+  csRenderRows();
+}
+function csRenderRows(){
+  const box=document.getElementById('cs-rows'),vac=document.getElementById('cs-vac').value;if(!box)return;
+  if(!vac){box.innerHTML='<div style="font-size:12px;opacity:.7;padding:8px 0">Select a vacancy to see its candidates.</div>';return;}
+  const field=(code,k,val,ph,w)=>'<input type="text" data-code="'+csAttr(code)+'" data-k="'+k+'" value="'+csAttr(val)+'" placeholder="'+ph+'" oninput="csEdit(this)" style="width:'+w+'">';
+  box.innerHTML='<div class="tw"><table><thead><tr><th><input type="checkbox" onchange="csTickAll(this.checked)" title="Tick all"></th><th>Candidate</th><th>From the record</th><th>Total Exp</th><th>Qualification</th><th>LinkedIn</th><th>Feedback</th></tr></thead><tbody>'+
+  csScope().filter(r=>r[C.vacCode]===vac).map(r=>{
+    const code=r[C.code],x=csRow(r);
+    const missing=[['Phone',x.contact],['Email',x.email],['Location',x.location],['Current CTC',x.current],['Expected CTC',x.expected],['Notice',x.notice]].filter(m=>!m[1]).map(m=>m[0]);
+    return '<tr style="vertical-align:top"><td><input type="checkbox" class="cs-tick" data-code="'+csAttr(code)+'" data-k="tick"'+(x.tick?' checked':'')+' onchange="csEdit(this)"></td>'+
+      '<td><strong>'+escHtml(x.name)+'</strong><div style="font-size:10px;opacity:.7">'+escHtml(r[C.status]||'')+'<br>'+escHtml(code)+'</div></td>'+
+      '<td style="font-size:11px;line-height:1.6">'+escHtml([x.contact,x.email,x.location].filter(Boolean).join(' · '))+'<br>CTC: '+escHtml(String(x.current||'—'))+' → '+escHtml(String(x.expected||'—'))+'<br>Notice: '+escHtml(x.notice||'—')+
+      (missing.length?'<br><span style="color:#E9982B">Missing: '+missing.join(', ')+'</span>':'')+'</td>'+
+      '<td>'+field(code,'exp',x.exp,'Years','80px')+'</td><td>'+field(code,'qual',x.qual,'e.g. MBA','130px')+'</td><td>'+field(code,'linkedin',x.linkedin,'linkedin.com/in/…','150px')+'</td>'+
+      '<td><textarea data-code="'+csAttr(code)+'" data-k="feedback" oninput="csEdit(this)" rows="4" style="width:260px" placeholder="Short interview summary">'+escHtml(x.feedback)+'</textarea></td></tr>';
+  }).join('')+'</tbody></table></div>';
+}
+function csEdit(el){const d=csDraft[el.dataset.code]=csDraft[el.dataset.code]||{};d[el.dataset.k]=el.type==='checkbox'?el.checked:el.value;}
+function csTickAll(on){document.querySelectorAll('#cs-rows .cs-tick').forEach(cb=>{cb.checked=on;csEdit(cb);});}
+async function csSaveFields(r,x){
+  const fields={};
+  if(x.qual.trim()!==(r[C.qualification]||''))fields.Qualification=x.qual.trim();
+  if(x.linkedin.trim()!==(r[C.linkedin]||''))fields.LinkedIn=x.linkedin.trim();
+  if(!Object.keys(fields).length)return;
+  const itemId=await resolveSpItemId(r);
+  if(!itemId)throw new Error('no Candidates List item id for '+r[C.code]);
+  await writeCandidateListItem('PATCH',`/sites/${siteId}/lists/Candidates/items/${itemId}/fields`,fields);
+  if('Qualification' in fields)r[C.qualification]=fields.Qualification;
+  if('LinkedIn' in fields)r[C.linkedin]=fields.LinkedIn;
+}
+function csMoney(v){const t=String(v).replace(/[₹,\s]/g,'');return t&&!isNaN(t)?Number(t):v;}
+async function csDownload(){
+  const vac=document.getElementById('cs-vac').value;
+  if(!vac){toast('warn','Select a Vacancy','Choose the vacancy this submission is for.');return;}
+  const picked=csScope().filter(r=>r[C.vacCode]===vac&&csDraft[r[C.code]]&&csDraft[r[C.code]].tick);
+  if(!picked.length){toast('warn','No Candidates Ticked','Tick the candidates to send to the client.');return;}
+  const rows=picked.map(r=>({r,x:csRow(r)}));
+  showLoad('Preparing the client file...');
+  let failed=0,why='';
+  for(const{r,x}of rows){
+    try{await csSaveFields(r,x);}
+    catch(e){failed++;why=e.message;console.warn('csSaveFields failed for',r[C.code],e.message);}
+  }
+  hideLoad();
+  const aoa=[CS_HEADERS].concat(rows.map(({x},i)=>[i+1,x.position,x.name,x.contact,x.email,x.location,x.exp,csMoney(x.current),csMoney(x.expected),x.notice,x.qual,x.linkedin,x.feedback]));
+  const ws=XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols']=[6,28,24,16,28,18,12,14,14,14,20,36,70].map(wch=>({wch}));
+  for(let i=1;i<aoa.length;i++)['H','I'].forEach(col=>{const cell=ws[col+(i+1)];if(cell&&cell.t==='n')cell.z='#,##,##0';});
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Candidates');
+  const client=String((vacOf(vac)||{})['Company']||picked[0][C.client]||'Client').replace(/[^A-Za-z0-9]+/g,'_');
+  XLSX.writeFile(wb,'Client_Submission_'+client+'_'+vac.replace(/[^A-Za-z0-9]+/g,'_')+'_'+today()+'.xlsx');
+  if(failed)toast('err','Qualification / LinkedIn Not Saved','The file downloaded, but '+failed+' record(s) could not be updated ('+why+'). Check the Candidates List has columns named Qualification and LinkedIn.');
+  else toast('ok','Downloaded',picked.length+' candidate(s) in the client file');
 }
 
 function effortStatusBadge(status){
@@ -16620,6 +16734,8 @@ function listItemToRecord(item){
   }
   r[C.firstWA]=f.FirstWhatsAppAt?String(f.FirstWhatsAppAt):'';
   r[C.lastFollowupWA]=f.LastFollowupWAAt?String(f.LastFollowupWAAt):'';
+  r[C.qualification]=f.Qualification?String(f.Qualification):'';
+  r[C.linkedin]=f.LinkedIn?String(f.LinkedIn):'';
   r._spItemId=item.id;
   return r;
 }
